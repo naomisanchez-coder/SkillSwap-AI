@@ -96,7 +96,22 @@ Estudiante:
 - `GET /api/student/session-credits`
 - `POST /api/student/ai/chat`
 
-Las rutas de oferta, agenda e inicio/finalización de sesiones son capacidades mentor de la misma cuenta `STUDENT`; no existe un rol o perfil académico paralelo. Su contrato completo está en [mentor-backend.md](mentor-backend.md). Sus pantallas permanecen pendientes de integración. Las rutas `/api/admin/mentor-applications` y asignación de nivel son operaciones administrativas mínimas reutilizables; no constituyen un panel ADMIN completo.
+Las rutas de oferta, agenda e inicio/finalización de sesiones son capacidades mentor de la misma cuenta `STUDENT`; no existe un rol o perfil académico paralelo. Su contrato completo está en [mentor-backend.md](mentor-backend.md). Sus pantallas permanecen pendientes de integración. El contrato del panel ADMIN —dashboard, solicitudes, usuarios, supervisión, contabilidad y auditoría— está en [admin-mentor-approval.md](admin-mentor-approval.md).
+
+ADMIN:
+
+- `GET /api/admin/dashboard`
+- `GET /api/admin/mentor-applications`
+- `GET /api/admin/mentor-applications/:applicationId`
+- `GET /api/admin/mentor-applications/:applicationId/events`
+- `GET /api/admin/mentor-applications/:applicationId/documents/:type`
+- `POST /api/admin/mentor-applications/:applicationId/decision`
+- `PUT /api/admin/mentor-offers/:offerId/level`
+- `GET /api/admin/users` y `GET /api/admin/users/:userId`
+- `GET /api/admin/mentor-offers` y `GET /api/admin/mentor-availability`
+- `GET /api/admin/sessions` y `GET /api/admin/sessions/:sessionId`
+- `GET /api/admin/credit-transactions`
+- `GET /api/admin/audit-events`
 
 ## Contratos que deben contrastarse con React
 
