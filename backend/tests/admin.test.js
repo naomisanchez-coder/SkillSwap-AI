@@ -57,3 +57,14 @@ test('admin service validates exact decisions, levels, pagination and private do
     assert.throws(work, error => error.code === 'VALIDATION_ERROR');
   }
 });
+
+test('admin user filters preserve every account status defined by MySQL', async () => {
+  const received = [];
+  const service = createAdminService({ async users(query) { received.push(query); return []; } }, async value => value);
+  for (const status of ['pending_verification', 'active', 'suspended', 'disabled']) {
+    await service.users({ status });
+  }
+  assert.deepEqual(received.map(query => query.status),
+    ['PENDING_VERIFICATION', 'ACTIVE', 'SUSPENDED', 'DISABLED']);
+  assert.throws(() => service.users({ status: 'deleted' }), error => error.code === 'VALIDATION_ERROR');
+});

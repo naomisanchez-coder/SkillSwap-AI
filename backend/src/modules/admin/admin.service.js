@@ -49,7 +49,7 @@ function userQuery(query) {
   const role = query.role === undefined ? null : String(query.role).toUpperCase();
   const status = query.status === undefined ? null : String(query.status).toUpperCase();
   if (role && !['STUDENT', 'ADMIN'].includes(role)) throw new PublicError('VALIDATION_ERROR', { role: 'Selecciona un rol válido.' });
-  if (status && !['PENDING_VERIFICATION', 'ACTIVE', 'DISABLED'].includes(status)) throw new PublicError('VALIDATION_ERROR', { status: 'Selecciona un estado válido.' });
+  if (status && !['PENDING_VERIFICATION', 'ACTIVE', 'SUSPENDED', 'DISABLED'].includes(status)) throw new PublicError('VALIDATION_ERROR', { status: 'Selecciona un estado válido.' });
   const mentor = query.mentor === undefined ? null : String(query.mentor).toLowerCase();
   if (mentor && !['true', 'false'].includes(mentor)) throw new PublicError('VALIDATION_ERROR', { mentor: 'Usa true o false.' });
   const search = query.search === undefined ? null : String(query.search).trim();
