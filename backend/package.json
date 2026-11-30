@@ -11,6 +11,7 @@
     "dev": "node --watch src/server.js",
     "ai:gemini-models": "node scripts/gemini-models.js",
     "demo:mentors": "node scripts/demo-mentors.js",
+    "demo:retire-mentors": "node scripts/retire-demo-mentors.js",
     "demo:verify": "node scripts/verify-demo.js",
     "test": "node --test",
     "demo:start": "node scripts/start-integrated-demo.js",
