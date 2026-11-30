@@ -4,6 +4,9 @@ export function createAdminController(service) {
     'Content-Disposition': 'attachment', 'X-Content-Type-Options': 'nosniff',
     'Cross-Origin-Resource-Policy': 'same-origin', 'Content-Security-Policy': 'sandbox' }).status(200).send(value.buffer);
   return Object.freeze({
+    async dashboard(request, response) {
+      response.set('Cache-Control', 'no-store').status(200).json({ dashboard: await service.dashboard() });
+    },
     async pending(request, response) {
       response.set('Cache-Control', 'no-store').status(200).json({ applications: await service.pending(request.query) });
     },

@@ -24,6 +24,7 @@ function reason(value) {
 export function createAdminService(repository, readPrivateFile) {
   if (!repository || !readPrivateFile) throw new Error('Admin dependencies required');
   return Object.freeze({
+    dashboard() { return repository.dashboard(); },
     pending(query) {
       if (!query || typeof query !== 'object' || Array.isArray(query) || Object.keys(query).some(key => key !== 'limit') ||
           Array.isArray(query.limit)) throw new PublicError('VALIDATION_ERROR', { query: 'Usa únicamente limit.' });

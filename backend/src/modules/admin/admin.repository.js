@@ -15,6 +15,36 @@ function application(row) {
 
 export function createAdminRepository(database) {
   return Object.freeze({
+    async dashboard() {
+      const [[users]] = await database.execute(`SELECT
+        SUM(role='STUDENT') students,SUM(role='ADMIN') administrators,
+        SUM(role='STUDENT' AND status='ACTIVE' AND email_verified_at IS NOT NULL) active_students
+        FROM users`, []);
+      const [applications] = await database.execute(`SELECT status,COUNT(*) count FROM mentor_applications
+        GROUP BY status ORDER BY status`, []);
+      const [[mentors]] = await database.execute(`SELECT COUNT(DISTINCT ma.user_id) enabled
+        FROM mentor_applications ma JOIN users u ON u.id=ma.user_id
+        WHERE ma.status='APPROVED' AND u.status='ACTIVE' AND u.email_verified_at IS NOT NULL`, []);
+      const [[catalog]] = await database.execute(`SELECT
+        (SELECT COUNT(*) FROM skill_catalog WHERE is_active=TRUE) active_skills,
+        (SELECT COUNT(*) FROM mentor_offers WHERE status='ACTIVE') active_offers,
+        (SELECT COUNT(*) FROM mentor_offers WHERE status='PAUSED') paused_offers`, []);
+      const [sessions] = await database.execute(`SELECT status,COUNT(*) count FROM mentoring_sessions
+        GROUP BY status ORDER BY status`, []);
+      const [[credits]] = await database.execute(`SELECT COUNT(*) movements,
+        COALESCE(SUM(CASE WHEN reason='INITIAL_EMAIL_VERIFICATION' THEN amount ELSE 0 END),0) initial_grants,
+        COALESCE(SUM(CASE WHEN reason='SESSION_EARNING' THEN amount ELSE 0 END),0) mentor_earnings,
+        COALESCE(SUM(CASE WHEN reason='SESSION_REFUND' THEN amount ELSE 0 END),0) refunds
+        FROM credit_transactions`, []);
+      const byStatus = rows => Object.fromEntries(rows.map(row => [row.status.toLowerCase(), Number(row.count)]));
+      return { users: { students: Number(users.students), activeStudents: Number(users.active_students),
+        administrators: Number(users.administrators), enabledMentors: Number(mentors.enabled) },
+      mentorApplications: byStatus(applications), catalog: { activeSkills: Number(catalog.active_skills),
+        activeOffers: Number(catalog.active_offers), pausedOffers: Number(catalog.paused_offers) },
+      sessions: byStatus(sessions), credits: { movements: Number(credits.movements),
+        initialGrants: Number(credits.initial_grants), mentorEarnings: Number(credits.mentor_earnings),
+        refunds: Number(credits.refunds) }, incidents: { available: false } };
+    },
     async pending(limit) {
       const [rows] = await database.execute(`SELECT ma.id,ma.user_id,ma.skill_id,ma.status,ma.submitted_at,
         ma.portfolio_url,u.first_name,u.last_name,c.name career,p.cycle,s.code,s.name skill_name,

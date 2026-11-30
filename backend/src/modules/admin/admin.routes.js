@@ -24,6 +24,7 @@ export function createAdminRouter({ origins, sessionService, adminService, cooki
   };
   const json = (request, response, next) => request.is('application/json')
     ? next() : next(new PublicError('UNSUPPORTED_MEDIA_TYPE'));
+  router.get('/dashboard', controller?.dashboard ?? (() => {}));
   router.get('/mentor-applications', controller?.pending ?? (() => {}));
   router.get('/mentor-applications/:applicationId/documents/:type', controller?.document ?? (() => {}));
   router.post('/mentor-applications/:applicationId/decision', mutation, json, controller?.decide ?? (() => {}));

@@ -9,6 +9,7 @@ async function withApp(role, work) {
   const sessionService = { async authenticate() { return { user: { id: 'admin-id', role }, session: {} }; },
     async validateCsrf(_auth, _token, value) { if (value !== csrf) throw new PublicError('CSRF_INVALID'); } };
   const adminService = { async pending(query) { calls.push(['pending', query]); return []; },
+    async dashboard() { calls.push(['dashboard']); return { users: { students: 0 }, incidents: { available: false } }; },
     async document(id, type) { calls.push(['document', id, type]); return { buffer: Buffer.from('PDF'), mediaType: 'application/pdf' }; },
     async decide(id, applicationId, body) { calls.push(['decide', id, applicationId, body]); return { id: applicationId }; },
     async assignLevel(id, offerId, body) { calls.push(['level', id, offerId, body]); return { offerId }; } };
@@ -23,6 +24,9 @@ const headers = (extra = {}) => ({ Cookie: `skillswap_session=${token}`, Origin:
 test('ADMIN routes reject anonymous and STUDENT sessions while private documents remain download-only', async () => {
   await withApp('admin', async base => {
     assert.equal((await fetch(`${base}/api/admin/mentor-applications`)).status, 401);
+    const dashboard = await fetch(`${base}/api/admin/dashboard`, { headers: headers() });
+    assert.equal(dashboard.status, 200);
+    assert.equal((await dashboard.json()).dashboard.incidents.available, false);
     const pending = await fetch(`${base}/api/admin/mentor-applications?limit=10`, { headers: headers() });
     assert.equal(pending.status, 200);
     assert.equal(pending.headers.get('cache-control'), 'no-store');
