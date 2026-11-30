@@ -52,7 +52,7 @@ backend/
 │       └── 001_auth_foundation.sql # Aplicada y validada localmente
 ├── docs/
 │   ├── academic-catalog.md
-│   ├── legal/                 # Textos propios 1.0.0
+│   ├── legal/                 # Textos legales propios e históricos versionados
 │   └── auth-api.md
 ├── scripts/
 │   ├── academic-catalog.js
@@ -329,7 +329,7 @@ La integración de migraciones quedó omitida deliberadamente en esta ejecución
 
 ## Incremento 1.3B: registro institucional
 
-`POST /api/auth/register` recibe exactamente nueve campos: firstName, lastName, email, career, cycle, password, termsAccepted, termsVersion y privacyVersion. Exige JSON, consentimiento true y versiones vigentes 1.0.0 configuradas en registration.policy.js. La fecha de aceptación es del servidor UTC. React debe mostrar los textos versionados antes de aceptar; no preseleccionar la casilla ni enviar campos internos.
+`POST /api/auth/register` recibe exactamente nueve campos: firstName, lastName, email, career, cycle, password, termsAccepted, termsVersion y privacyVersion. Exige JSON, consentimiento true, términos vigentes 1.1.0 y privacidad 1.0.0 configurados en registration.policy.js. La fecha de aceptación es del servidor UTC. React debe mostrar los textos versionados antes de aceptar; no preseleccionar la casilla ni enviar campos internos.
 
 El correo se recorta y convierte a minúsculas; la gramática inicial exige dos segmentos alfabéticos ASCII separados por un punto y dominio exacto tecsup.edu.pe. Se rechazan alias, números, guiones, segmentos adicionales, espacios internos, dominios alternativos y subdominios. Cualquier ampliación futura requiere acuerdo del contrato. Contraseña de 8–128 puntos de código Unicode, sin recortar/normalizar, máximo 512 bytes y Unicode bien formado.
 
@@ -341,7 +341,7 @@ El controlador devuelve 201 con `{user:{email,role:"student",emailVerified:false
 
 Protecciones técnicas iniciales: JSON de hasta 100kb, origen de navegador en CORS_ORIGIN, límite por proceso de 10 intentos/IP y 5/correo por 60 segundos (todas las solicitudes admitidas por el middleware cuentan), máximo 2000 claves hash en memoria; 429 incluye Retry-After. Un origen ausente permite clientes API no navegador; un origen presente no autorizado recibe 403. No se confía en X-Forwarded-For: cualquier proxy debe configurarse expresamente y revisar los límites antes de despliegue. Los límites en memoria no se comparten entre procesos. Registro no usa sesiones/cookies: las protecciones CSRF autenticadas corresponden al próximo incremento de sesiones, no están implementadas aquí.
 
-Ver [catálogo y carga DML versionada](docs/academic-catalog.md), [términos](docs/legal/terms-1.0.0.md) y [privacidad](docs/legal/privacy-1.0.0.md). No se modifica la migración 001. La carga del catálogo principal requiere autorización del destino; sin catálogo cargado no se admite ninguna carrera ausente. Los textos tienen identificación del responsable, contacto, conservación y revisión jurídica pendientes antes de operación pública. Este registro funcional del prototipo no certifica preparación legal para un servicio público.
+Ver [catálogo y carga DML versionada](docs/academic-catalog.md), [términos vigentes](docs/legal/terms-1.1.0.md), [términos históricos 1.0.0](docs/legal/terms-1.0.0.md) y [privacidad](docs/legal/privacy-1.0.0.md). No se modifica la migración 001. La carga del catálogo principal requiere autorización del destino; sin catálogo cargado no se admite ninguna carrera ausente. Los textos tienen identificación del responsable, contacto, conservación y revisión jurídica pendientes antes de operación pública. Este registro funcional del prototipo no certifica preparación legal para un servicio público.
 
 ### Pruebas de registro
 
@@ -367,7 +367,7 @@ Las pruebas reales de persistencia se limitan a skillswap_ai_test_auth con skill
 
 POST /api/auth/email/verify recibe exactamente email, verificationId y code. El código conserva ceros iniciales y debe tener seis dígitos. Solo acepta desafíos PENDING vigentes del estudiante pendiente y compara el HMAC protegido sin guardar o devolver el OTP en claro. Código incorrecto incrementa intentos; el quinto marca EXHAUSTED. Estados SENDING, REVOKED, EXPIRED, EXHAUSTED y CONSUMED producen el mismo 422 VERIFICATION_INVALID.
 
-La verificación bloquea usuario y desafío en orden estable. Consumo, activación y movimiento `INITIAL_EMAIL_VERIFICATION` de +20 se confirman en una transacción. Las restricciones únicas impiden duplicar la concesión ante concurrencia o reintentos. La respuesta 200 indica `verified`, 20 créditos y siguiente acción `login`, pero no crea sesión. Fallos internos revierten toda la operación y se publican como 503 sin detalles privados.
+La verificación bloquea usuario y desafío en orden estable. Consumo, activación y movimiento `INITIAL_EMAIL_VERIFICATION` de +40 se confirman en una transacción. Las restricciones únicas impiden duplicar la concesión ante concurrencia o reintentos. La respuesta 200 indica `verified`, 40 créditos y siguiente acción `login`, pero no crea sesión. Fallos internos revierten toda la operación y se publican como 503 sin detalles privados. La migración 010 conserva concesiones históricas de 20 y habilita 40 para cuentas nuevas; está preparada, pero no se aplica automáticamente.
 
 Las pruebas reales usan exclusivamente skillswap_ai_test_auth y skillswap_test_app; cubren código correcto/incorrecto, expiración, cinco intentos, todos los estados no verificables, propietario distinto, consumo, concurrencia, idempotencia, rollback de activación/crédito, historial y ausencia de sesiones. La prueba E2E con un OTP recibido y escrito manualmente requiere autorización específica; no se automatiza ni conserva el código.
 

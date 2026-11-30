@@ -259,7 +259,8 @@ test('MySQL 8.4 isolated schema: migration, metadata, constraints and rollback-o
     'student_profile_details', 'mentor_application_documents', 'mentor_application_events',
     'mentor_applications', 'private_files', 'skill_catalog', 'student_profile_photos', 'student_skills',
     'mentor_availability', 'mentor_offers', 'mentoring_session_events', 'mentoring_sessions',
-    'session_credit_holds', 'session_reviews', 'mentor_skill_levels', 'skill_level_catalog'].sort();
+    'session_credit_holds', 'session_reviews', 'mentor_skill_levels', 'skill_level_catalog',
+    'mentor_application_details'].sort();
   let connection;
   try {
     connection = await mysql.createConnection(config);
@@ -268,7 +269,8 @@ test('MySQL 8.4 isolated schema: migration, metadata, constraints and rollback-o
     assert.equal(instance.db, config.database);
     assert.equal(instance.port, 3306);
     const [grants] = await connection.query('SHOW GRANTS FOR CURRENT_USER()');
-    checkMigrationPrivileges(grants, config.database, instance.partialRevokes, { requireUpdate: true, requireAlter: true });
+    checkMigrationPrivileges(grants, config.database, instance.partialRevokes,
+      { requireUpdate: true, requireAlter: true, requireCreditAlter: true });
     await runMigration(connection, config, { apply: true, allowDdl: true, through: latestMigration });
     assert.equal((await runMigration(connection, config, { apply: true, allowDdl: true, through: latestMigration })).applied, false, 'Reapplication must be a verified no-op');
 
@@ -348,11 +350,12 @@ test('MySQL 8.4 isolated schema: migration, metadata, constraints and rollback-o
       });
       await connection.execute("UPDATE email_verifications SET status = 'CONSUMED', consumed_at = ? WHERE id = ?", [now, challenge]);
       await connection.execute("UPDATE users SET email_verified_at = ?, status = 'ACTIVE' WHERE id = ?", [now, user]);
-      const initial = (id, owner, reference, amount = 20) => connection.execute(
+      const initial = (id, owner, reference, amount = 40) => connection.execute(
         'INSERT INTO credit_transactions (id, user_id, amount, reason, operation_reference, verification_id) VALUES (?, ?, ?, ?, ?, ?)',
         [id, owner, amount, 'INITIAL_EMAIL_VERIFICATION', reference, challenge]);
-      await t.test('initial grant is exactly 20, unique per user and linked to own verification', async () => {
-        await rejects(initial(randomUUID(), user, randomUUID(), 19), 'ER_CHECK_CONSTRAINT_VIOLATED');
+      await t.test('current initial grant is 40, historical 20 remains valid and grants stay unique', async () => {
+        await rejects(initial(randomUUID(), user, randomUUID(), 39), 'ER_CHECK_CONSTRAINT_VIOLATED');
+        await rejects(initial(randomUUID(), user, randomUUID(), 41), 'ER_CHECK_CONSTRAINT_VIOLATED');
         await rejects(initial(randomUUID(), other, randomUUID()), 'ER_NO_REFERENCED_ROW_2');
         await initial(randomUUID(), user, 'initial:test-only');
         await rejects(initial(randomUUID(), user, 'initial:another-reference'), 'ER_DUP_ENTRY');

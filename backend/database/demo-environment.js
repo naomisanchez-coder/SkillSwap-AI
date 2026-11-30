@@ -137,7 +137,7 @@ export async function provisionDemoMentors(database, storage) {
       const email = emailByKey[item.key];
       await auth.register({ firstName: item.firstName, lastName: item.lastName, email,
         career: career.name, cycle: item.cycle, password: randomBytes(24).toString('base64url'),
-        termsAccepted: true, termsVersion: '1.0.0', privacyVersion: '1.0.0' });
+        termsAccepted: true, termsVersion: '1.1.0', privacyVersion: '1.0.0' });
       const [[created]] = await database.execute('SELECT id FROM users WHERE email=?', [email]);
       createdUsers.push(created.id);
       const request = await emailService.request({ email });

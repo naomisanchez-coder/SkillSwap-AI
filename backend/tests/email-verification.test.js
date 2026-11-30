@@ -4,6 +4,7 @@ import { randomBytes, randomUUID } from 'node:crypto';
 import { createApp } from '../src/app.js';
 import { createCodeProtection } from '../src/modules/auth/email-code.js';
 import { createEmailVerificationService, validateVerificationRequest } from '../src/modules/auth/email-verification.service.js';
+import { INITIAL_VERIFICATION_CREDITS } from '../src/modules/auth/credit-policy.js';
 
 const email='prueba.aislada@tecsup.edu.pe';
 const verificationId=randomUUID();
@@ -20,9 +21,9 @@ test('verification accepts exactly email, UUID and six-digit string while preser
 });
 
 test('service returns only the approved DTO and never accepts a client credit amount',async()=>{
-  const seen=[];const service=createEmailVerificationService({async verify(value){seen.push(value);return{outcome:'VERIFIED',creditsGranted:20};}},protection());
+  const seen=[];const service=createEmailVerificationService({async verify(value){seen.push(value);return{outcome:'VERIFIED',creditsGranted:INITIAL_VERIFICATION_CREDITS};}},protection());
   const result=await service.verify(input());
-  assert.deepEqual(result,{status:'verified',initialCreditsGranted:true,creditsGranted:20,nextAction:'login'});
+  assert.deepEqual(result,{status:'verified',initialCreditsGranted:true,creditsGranted:40,nextAction:'login'});
   assert.deepEqual(Object.keys(seen[0]).sort(),['digest','email','id','keyVersion']);
   assert.ok(Buffer.isBuffer(seen[0].digest));assert.equal(seen[0].digest.length,32);
 });
@@ -34,6 +35,13 @@ test('invalid challenges are generic and internal persistence failures become sa
   await assert.rejects(broken.verify(input()),error=>error.code==='SERVICE_UNAVAILABLE'&&!error.message.includes('private'));
 });
 
+test('service rejects obsolete or manipulated initial grant amounts',async()=>{
+  for(const creditsGranted of [20,39,41]){
+    const service=createEmailVerificationService({verify:async()=>({outcome:'VERIFIED',creditsGranted})},protection());
+    await assert.rejects(service.verify(input()),error=>error.code==='SERVICE_UNAVAILABLE');
+  }
+});
+
 async function run(verificationService,work){
   const server=createApp({database:{check:async()=>{}},origins:['http://localhost:5173'],verificationService}).listen(0,'127.0.0.1');
   await new Promise((resolve,reject)=>{server.once('listening',resolve);server.once('error',reject);});
@@ -42,10 +50,10 @@ async function run(verificationService,work){
 const post=(base,body,headers={})=>fetch(`${base}/api/auth/email/verify`,{method:'POST',headers:{'Content-Type':'application/json',...headers},body:JSON.stringify(body)});
 
 test('HTTP verification exposes approved 200/422/503 contracts without cookies',async()=>{
-  const service=createEmailVerificationService({verify:async()=>({outcome:'VERIFIED',creditsGranted:20})},protection());
+  const service=createEmailVerificationService({verify:async()=>({outcome:'VERIFIED',creditsGranted:INITIAL_VERIFICATION_CREDITS})},protection());
   await run(service,async base=>{
     const response=await post(base,input());assert.equal(response.status,200);assert.equal(response.headers.get('cache-control'),'no-store');assert.equal(response.headers.get('set-cookie'),null);
-    assert.deepEqual(await response.json(),{status:'verified',initialCreditsGranted:true,creditsGranted:20,nextAction:'login'});
+    assert.deepEqual(await response.json(),{status:'verified',initialCreditsGranted:true,creditsGranted:40,nextAction:'login'});
     const malformed=await post(base,{...input(),code:'1'});assert.equal(malformed.status,422);assert.equal((await malformed.json()).error.code,'VALIDATION_ERROR');
     const forbidden=await post(base,input(),{Origin:'https://untrusted.invalid'});assert.equal(forbidden.status,403);
   });

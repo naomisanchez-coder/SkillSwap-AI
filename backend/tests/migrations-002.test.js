@@ -5,19 +5,20 @@ const all=await readMigrations(latestMigration);
 const config={host:'127.0.0.1',port:3306,database:'skillswap_ai_test_auth',user:'isolated_migrator'};
 const minimum={grant:'GRANT SELECT, INSERT, CREATE, REFERENCES ON `skillswap\\_ai\\_test\\_auth`.* TO `isolated_migrator`@`127.0.0.1`'};
 const alter={grant:'GRANT ALTER ON `skillswap_ai_test_auth`.`email_verifications` TO `isolated_migrator`@`127.0.0.1`'};
+const creditAlter={grant:'GRANT ALTER ON `skillswap_ai_test_auth`.`credit_transactions` TO `isolated_migrator`@`127.0.0.1`'};
 function fake(initial=0){
- const state={history:all.slice(0,initial).map(m=>({version:m.version,checksum:m.checksum})),tables:new Set(),commands:[],fail:null,session:null,altered:initial>1};
+ const state={history:all.slice(0,initial).map(m=>({version:m.version,checksum:m.checksum})),tables:new Set(),commands:[],fail:null,session:null,emailAltered:initial>1};
  const creations=all.flatMap(m=>m.statements).filter(s=>s.startsWith('CREATE TABLE '));
  for(const m of all.slice(0,initial))for(const s of m.statements)if(s.startsWith('CREATE TABLE '))state.tables.add(s.match(/^CREATE TABLE ([a-z_]+)/)[1]);
  const connection={async query(sql){
   state.commands.push(sql);
   if(sql.startsWith('SELECT VERSION()'))return [[{version:'8.4.13',db:config.database,port:3306,account:'isolated_migrator@127.0.0.1',partialRevokes:0}]];
-  if(sql.startsWith('SHOW GRANTS'))return [[minimum,alter]];
+  if(sql.startsWith('SHOW GRANTS'))return [[minimum,alter,creditAlter]];
   if(sql.startsWith('SELECT COUNT(*) AS count FROM email_verifications'))return [[{count:0}]];
   if(sql.startsWith('SELECT version, checksum'))return [state.history];
   if(state.fail && sql.startsWith(state.fail))throw Object.assign(Error('Synthetic DDL failure'),{code:'ER_TEST_DDL'});
   if(sql.startsWith('CREATE TABLE '))state.tables.add(sql.match(/^CREATE TABLE ([a-z_]+)/)[1]);
-  if(sql.startsWith('ALTER TABLE '))state.altered=true;
+  if(sql.startsWith('ALTER TABLE email_verifications'))state.emailAltered=true;
   if(sql.startsWith('INSERT INTO schema_migrations'))state.history.push({version:state.session[0],checksum:state.session[1]});
   return [[]];
  },async execute(sql,values=[]){
@@ -27,8 +28,8 @@ function fake(initial=0){
   if(sql.startsWith('SET @')){state.session=values;return [[]];}
   if(sql.includes('information_schema.TABLES'))return [[...state.tables].sort().map(name=>({name,type:'BASE TABLE',engine:'InnoDB'}))];
   if(sql.includes('information_schema.ROUTINES'))return [[{count:0}]];
-  if(sql.includes('COLUMN_DEFAULT'))return [[{value:state.altered?'SENDING':'PENDING'}]];
-  if(sql.includes('CHECK_CLAUSE'))return [[{clause:state.altered?"status in ('SENDING','PENDING','CONSUMED','REVOKED','EXPIRED','EXHAUSTED')":"status in ('PENDING','CONSUMED','REVOKED','EXPIRED','EXHAUSTED')"}]];
+  if(sql.includes('COLUMN_DEFAULT'))return [[{value:state.emailAltered?'SENDING':'PENDING'}]];
+  if(sql.includes('CHECK_CLAUSE'))return [[{clause:state.emailAltered?"status in ('SENDING','PENDING','CONSUMED','REVOKED','EXPIRED','EXHAUSTED')":"status in ('PENDING','CONSUMED','REVOKED','EXPIRED','EXHAUSTED')"}]];
   const statements=creations.filter(s=>state.tables.has(s.match(/^CREATE TABLE ([a-z_]+)/)[1]));
   if(sql.includes('information_schema.COLUMNS'))return [statements.flatMap(s=>[...s.matchAll(/^  ([a-z_][a-z0-9_]*) (CHAR\(\d+\)|VARCHAR\(\d+\)|VARBINARY\(\d+\)|DATETIME\(6\)|TIME|TINYINT UNSIGNED|SMALLINT UNSIGNED|INT UNSIGNED|INT|BOOLEAN)/gm)].map(m=>({t:s.match(/^CREATE TABLE ([a-z_]+)/)[1],c:m[1],type:m[2].toLowerCase().replace('boolean','tinyint(1)')})))];
   if(sql.includes("CONSTRAINT_TYPE = 'CHECK'"))return [statements.flatMap(s=>[...s.matchAll(/CONSTRAINT ([a-z_]+) CHECK/g)].map(m=>({name:m[1],enforced:'YES'})))];
@@ -74,7 +75,7 @@ test('unit-only runner upgrades applied 001 through latest without recreating pr
 test('unit-only failed ALTER leaves visible partial state, no 002 record and no automatic cleanup/retry',async()=>{
  const f=fake(1);f.state.fail='ALTER TABLE';
  await assert.rejects(runMigration(f.connection,config,{through:latestMigration,apply:true,allowDdl:true}),e=>e.code==='ER_TEST_DDL');
- assert.equal(f.state.history.length,1);assert.ok(f.state.tables.has('otp_request_limits'));assert.equal(f.state.altered,false);
+ assert.equal(f.state.history.length,1);assert.ok(f.state.tables.has('otp_request_limits'));assert.equal(f.state.emailAltered,false);
  assert.ok(f.state.commands.at(-1).includes('RELEASE_LOCK'));
  await assert.rejects(runMigration(f.connection,config,{through:latestMigration}),e=>e.code==='MIGRATION_PARTIAL_OR_FOREIGN_SCHEMA');
  assert.ok(!f.state.commands.some(s=>/^DROP TABLE|^DELETE |^TRUNCATE/.test(s)));
@@ -98,7 +99,7 @@ test('active legacy challenges stop 002 before DDL; both old and new checksums a
 test('002 recorded checksum and actual state CHECK/default are verified independently',async()=>{
  const wrongHash=fake(2);wrongHash.state.history[1].checksum='0'.repeat(64);
  await assert.rejects(runMigration(wrongHash.connection,config,{through:latestMigration}),e=>e.code==='MIGRATION_HISTORY_MISMATCH');
- const wrongState=fake(2);wrongState.state.altered=false;
+ const wrongState=fake(2);wrongState.state.emailAltered=false;
  await assert.rejects(runMigration(wrongState.connection,config,{through:latestMigration}),e=>e.code==='MIGRATION_STATUS_DEFAULT_MISMATCH');
 });
 test('MySQL 8.4 CHECK metadata charset/escaped quotes are recognized without accepting extra predicates',async()=>{

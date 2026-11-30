@@ -8,10 +8,10 @@ const applicationId = '123e4567-e89b-42d3-a456-426614174000';
 const details = { declaredLevel: 'Avanzado', experience: 'Experiencia de prueba\nSegunda línea', topics: 'Temas de prueba' };
 
 test('009 incremental: una tabla nueva, sin DDL destructivo, datos ficticios ni cambios en aprobaciones', async () => {
-  assert.equal(latestMigration, '009_mentor_application_details');
   const migrations = await readMigrations(latestMigration);
-  assert.equal(migrations.length, 9);
-  const migration = await readMigration(latestMigration);
+  assert.equal(migrations.length, 10);
+  assert.equal(migrations[8].version, '009_mentor_application_details');
+  const migration = await readMigration('009_mentor_application_details');
   assert.equal(migration.statements.length, 4);
   const sql = migration.statements.join('\n');
   assert.match(sql, /CREATE TABLE mentor_application_details/);

@@ -1,6 +1,6 @@
 import { randomUUID, timingSafeEqual } from 'node:crypto';
+import { INITIAL_VERIFICATION_CREDITS } from './credit-policy.js';
 
-const INITIAL_CREDITS = 20;
 const INITIAL_REASON = 'INITIAL_EMAIL_VERIFICATION';
 
 function digestMatches(candidate, stored) {
@@ -53,9 +53,10 @@ export function createEmailVerificationRepository(database) {
         if (activated.affectedRows !== 1) throw new Error('User state changed unexpectedly');
         const [granted] = await tx.execute(
           'INSERT INTO credit_transactions (id,user_id,amount,reason,operation_reference,verification_id) VALUES (?,?,?,?,?,?)',
-          [randomUUID(), userId, INITIAL_CREDITS, INITIAL_REASON, `initial-email-verification:${userId}`, id]);
+          [randomUUID(), userId, INITIAL_VERIFICATION_CREDITS, INITIAL_REASON,
+            `initial-email-verification:${userId}`, id]);
         if (granted.affectedRows !== 1) throw new Error('Initial credit grant failed');
-        return { outcome: 'VERIFIED', creditsGranted: INITIAL_CREDITS };
+        return { outcome: 'VERIFIED', creditsGranted: INITIAL_VERIFICATION_CREDITS };
       });
     },
   });

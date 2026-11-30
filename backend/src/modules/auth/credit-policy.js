@@ -1,0 +1,1 @@
+export const INITIAL_VERIFICATION_CREDITS = 40;

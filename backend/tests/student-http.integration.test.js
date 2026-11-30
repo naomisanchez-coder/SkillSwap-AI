@@ -103,7 +103,7 @@ test('real isolated HTTP profile enforces ownership, CSRF, permissions, atomicit
       [verificationId, studentId, Buffer.alloc(32, 1)]);
       await tx.execute(`INSERT INTO credit_transactions
         (id,user_id,amount,reason,operation_reference,verification_id,created_at)
-        VALUES (?,?,20,'INITIAL_EMAIL_VERIFICATION',?,?,DATE_SUB(UTC_TIMESTAMP(6),INTERVAL 2 MINUTE))`,
+        VALUES (?,?,40,'INITIAL_EMAIL_VERIFICATION',?,?,DATE_SUB(UTC_TIMESTAMP(6),INTERVAL 2 MINUTE))`,
       [creditIds[0], studentId, `profile-http-initial:${suffix}`, verificationId]);
       await tx.execute(`INSERT INTO credit_transactions (id,user_id,amount,reason,operation_reference,created_at)
         VALUES (?,?,-5,'TEST_RESERVATION_HOLD',?,DATE_SUB(UTC_TIMESTAMP(6),INTERVAL 1 MINUTE))`,
@@ -114,19 +114,19 @@ test('real isolated HTTP profile enforces ownership, CSRF, permissions, atomicit
     });
     const firstPage = (await json(await fetch(`${started.base}/api/student/credits?limit=2`,
       { headers: studentHeaders }))).body.credits;
-    assert.equal(firstPage.balance, 20);
+    assert.equal(firstPage.balance, 40);
     assert.equal(firstPage.totalTransactions, 3);
     assert.deepEqual(firstPage.transactions.map(item => item.amount), [5, -5]);
     assert.ok(firstPage.pagination.nextCursor);
     const secondPage = (await json(await fetch(`${started.base}/api/student/credits?limit=2&cursor=${firstPage.pagination.nextCursor}`,
       { headers: studentHeaders }))).body.credits;
-    assert.equal(secondPage.balance, 20);
-    assert.deepEqual(secondPage.transactions.map(item => item.amount), [20]);
+    assert.equal(secondPage.balance, 40);
+    assert.deepEqual(secondPage.transactions.map(item => item.amount), [40]);
     assert.equal(secondPage.pagination.nextCursor, null);
     const dashboard = (await json(await fetch(`${started.base}/api/student/dashboard`,
       { headers: studentHeaders }))).body.dashboard;
     assert.deepEqual({ total: dashboard.credits.total, held: dashboard.credits.held,
-      available: dashboard.credits.available }, { total: 20, held: 0, available: 20 });
+      available: dashboard.credits.available }, { total: 40, held: 0, available: 40 });
     assert.deepEqual(dashboard.sessions, { upcoming: [], completed: [] });
     assert.deepEqual(dashboard.progress, { completedSessions: 0, completedMinutes: 0, reviewedSessions: 0 });
     assert.equal(dashboard.activity.creditTransactions, 3);

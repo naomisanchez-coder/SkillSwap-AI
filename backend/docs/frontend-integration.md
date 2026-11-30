@@ -6,7 +6,7 @@ El backend estudiantil está implementado y cubierto por pruebas automatizadas y
 
 Funcionalidades disponibles:
 
-- registro institucional, envío y verificación OTP, activación y concesión única de 20 créditos;
+- registro institucional, envío y verificación OTP, activación y concesión única de 40 créditos para cuentas nuevas;
 - login, sesiones persistentes, `/me`, logout, CSRF y límites de intentos;
 - recuperación de contraseña con revocación de sesiones;
 - perfil, onboarding, fotografía, intereses y habilidades del estudiante;
@@ -106,7 +106,7 @@ Las rutas de oferta, agenda e inicio/finalización de sesiones ya son servicios 
 
 1. Verificar `/api/health` y `/api/health/db` con la configuración demo.
 2. Registrar un estudiante institucional real desde React, solicitar un único OTP autorizado y completar la verificación.
-3. Confirmar activación, concesión única de 20 créditos y login con cookie HttpOnly.
+3. Confirmar activación, concesión única de 40 créditos y login con cookie HttpOnly.
 4. Recargar la aplicación y recuperar usuario/CSRF mediante `/api/auth/me`.
 5. Completar perfil y onboarding; subir una fotografía y declarar intereses/habilidades.
 6. Recorrer Explorar y Para ti, comprobando que los tres mentores demo proceden de MySQL y que la calidad faltante se muestra como parcial.

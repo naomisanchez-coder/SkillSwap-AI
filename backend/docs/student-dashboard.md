@@ -8,7 +8,7 @@ Las recomendaciones se consultan mediante su endpoint especializado. El dashboar
 
 ## Fuente de verdad
 
-`credit_transactions` es el único libro contable. El saldo actual es `SUM(amount)` para el estudiante autenticado; sin movimientos es cero. La concesión inicial de 20 procede exclusivamente de `INITIAL_EMAIL_VERIFICATION`, protegida por la restricción única creada en 001. Consultar Inicio o Mis créditos nunca crea movimientos.
+`credit_transactions` es el único libro contable. El saldo actual es `SUM(amount)` para el estudiante autenticado; sin movimientos es cero. La concesión vigente de 40 procede exclusivamente de `INITIAL_EMAIL_VERIFICATION`, protegida por la restricción única creada en 001. La migración 010 conserva movimientos históricos de 20 sin abonos retroactivos. Consultar Inicio o Mis créditos nunca crea movimientos.
 
 Saldo e historial paginado se leen en una misma transacción MySQL para conservar una vista coherente. Los movimientos se ordenan por `created_at DESC, id DESC`. El cursor opaco conserva esa frontera; no contiene cookies, credenciales ni identificadores de otro usuario.
 
@@ -32,7 +32,7 @@ No admite parámetros. Devuelve:
       "cycle": 3,
       "onboardingComplete": true
     },
-    "credits": { "total": 20, "held": 0, "available": 20, "movements": [] },
+    "credits": { "total": 40, "held": 0, "available": 40, "movements": [] },
     "sessions": { "upcoming": [], "completed": [] },
     "progress": { "completedSessions": 0, "completedMinutes": 0, "reviewedSessions": 0 },
     "activity": { "creditTransactions": 1 }
@@ -49,15 +49,15 @@ Admite `limit` entre 1 y 50, con valor predeterminado 20, y el `cursor` opaco de
 ```json
 {
   "credits": {
-    "balance": 20,
-    "total": 20,
+    "balance": 40,
+    "total": 40,
     "held": 0,
-    "available": 20,
+    "available": 40,
     "totalTransactions": 1,
     "transactions": [
       {
         "id": "00000000-0000-0000-0000-000000000000",
-        "amount": 20,
+        "amount": 40,
         "reason": "INITIAL_EMAIL_VERIFICATION",
         "reference": "initial-email-verification:...",
         "occurredAt": "2026-11-10T12:34:56.123456Z"

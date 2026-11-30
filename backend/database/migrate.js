@@ -12,9 +12,10 @@ const profileMigration = '005_student_profile';
 const mentorMigration = '006_mentor_skills_files';
 const sessionsMigration = '007_sessions_booking_credits';
 const levelMigration = '008_mentor_skill_levels';
-export const latestMigration = '009_mentor_application_details';
+const mentorDetailsMigration = '009_mentor_application_details';
+export const latestMigration = '010_initial_credit_policy';
 const versions = [version, otpMigration, loginMigration, recoveryMigration, profileMigration, mentorMigration,
-  sessionsMigration, levelMigration, latestMigration];
+  sessionsMigration, levelMigration, mentorDetailsMigration, latestMigration];
 const allowedSchemas = new Set(['skillswap_ai', 'skillswap_ai_test_auth', 'skillswap_ai_demo']);
 const expectedTables = ['schema_migrations', 'careers', 'career_cycles', 'users',
   'student_profiles', 'email_verifications', 'auth_sessions', 'credit_transactions'].sort();
@@ -56,14 +57,19 @@ export async function readMigration(selected = version) {
             'mentor_applications', 'private_files', 'skill_catalog', 'student_profile_photos', 'student_skills'] :
             selected === sessionsMigration ? ['mentor_availability', 'mentor_offers', 'mentoring_session_events',
               'mentoring_sessions', 'session_credit_holds', 'session_reviews'] :
-              selected === levelMigration ? ['mentor_skill_levels', 'skill_level_catalog'] : ['mentor_application_details'];
+              selected === levelMigration ? ['mentor_skill_levels', 'skill_level_catalog'] :
+                selected === mentorDetailsMigration ? ['mentor_application_details'] : [];
   ensure(JSON.stringify(created.map(s => s.match(/^CREATE TABLE ([a-z_]+) /)?.[1]).sort()) === JSON.stringify(tables), 'MIGRATION_TABLES_INVALID');
   const alter = "ALTER TABLE email_verifications\n  DROP CHECK chk_verifications_status,\n  ADD CONSTRAINT chk_verifications_status CHECK (status IN ('SENDING', 'PENDING', 'CONSUMED', 'REVOKED', 'EXPIRED', 'EXHAUSTED')),\n  ALTER COLUMN status SET DEFAULT 'SENDING'";
+  const creditAlter = "ALTER TABLE credit_transactions\n  DROP CHECK chk_credit_initial_amount,\n  ADD CONSTRAINT chk_credit_initial_amount CHECK (\n    reason <> 'INITIAL_EMAIL_VERIFICATION' OR\n    (amount IN (20, 40) AND verification_id IS NOT NULL)\n  )";
   const lengths = { [version]: expectedTables.length + 3, [otpMigration]: 5,
     [loginMigration]: 4, [recoveryMigration]: 5, [profileMigration]: 5,
-    [mentorMigration]: 10, [sessionsMigration]: 9, [levelMigration]: 5, [latestMigration]: 4 };
+    [mentorMigration]: 10, [sessionsMigration]: 9, [levelMigration]: 5,
+    [mentorDetailsMigration]: 4, [latestMigration]: 4 };
   ensure(statements.length === lengths[selected], 'MIGRATION_FORMAT_INVALID');
-  ensure(statements.every(s => /^(SET SESSION |CREATE TABLE |INSERT INTO schema_migrations )/.test(s) || (selected === otpMigration && s === alter)), 'MIGRATION_FORMAT_INVALID');
+  ensure(statements.every(s => /^(SET SESSION |CREATE TABLE |INSERT INTO schema_migrations )/.test(s) ||
+    (selected === otpMigration && s === alter) || (selected === latestMigration && s === creditAlter)),
+  'MIGRATION_FORMAT_INVALID');
   const checksum = createHash('sha256').update(bytes).digest('hex');
   const immutable = {
     [version]: 'a544084c180a8c8ce701bd506bc98819d4e433b61460b1b20b7dbe4f0e1061c8',
@@ -74,7 +80,8 @@ export async function readMigration(selected = version) {
     [mentorMigration]: '8494f88eec39e615ec44b14e2970f6c017479ab00d2e6769d4a2e39fda8aede3',
     [sessionsMigration]: 'aafc96679930a69496175c1904e2a240e412c28e75181a1a4f558cd14bd1c6c6',
     [levelMigration]: '9f1cdc5fa257d9c2695bb4bc72a86566b26b7198ba5187f47f78a96083579cae',
-    [latestMigration]: '493aa47a3927b100c1833c3354e5ebd36edba89e9e879278061137b5d8b04f26',
+    [mentorDetailsMigration]: '493aa47a3927b100c1833c3354e5ebd36edba89e9e879278061137b5d8b04f26',
+    [latestMigration]: '488ddab912480f496f68a3a28eeaca79f97a0cad5f29895b3058568b6d072757',
   };
   ensure(checksum === immutable[selected], 'MIGRATION_IMMUTABLE_CHECKSUM');
   return { version: selected, checksum, statements };
@@ -101,6 +108,7 @@ export async function executeMigrationStatements(connection, statements) {
 // Never infer minimum privileges from global rights, roles or wildcard scopes.
 export function checkMigrationPrivileges(rows, database, partialRevokes, {
   requireUpdate = false, requireAlter = false, allowAlter = requireAlter, requireReferences = true,
+  requireCreditAlter = false, allowCreditAlter = requireCreditAlter,
 } = {}) {
   ensure(allowedSchemas.has(database), 'MIGRATION_TARGET_INVALID');
   ensure([0, 1, '0', '1'].includes(partialRevokes), 'MIGRATION_PRIVILEGE_MODE_UNKNOWN');
@@ -108,14 +116,19 @@ export function checkMigrationPrivileges(rows, database, partialRevokes, {
   const literalMode = Number(partialRevokes) === 1;
   const targetPrivileges = new Set();
   let tableAlter = false;
+  let creditTableAlter = false;
   for (const row of rows) {
     const values = Object.values(row);
     ensure(values.length === 1 && typeof values[0] === 'string', 'MIGRATION_GRANT_AMBIGUOUS');
     // Table-level grants use literal schema names, not database-level patterns.
-    const alterGrant = values[0].match(/^GRANT ALTER ON `(skillswap_ai|skillswap_ai_test_auth|skillswap_ai_demo)`\.`email_verifications` TO `(?:``|[^`])+`@`(?:``|[^`])+`$/);
+    const alterGrant = values[0].match(/^GRANT ALTER ON `(skillswap_ai|skillswap_ai_test_auth|skillswap_ai_demo)`\.`(email_verifications|credit_transactions)` TO `(?:``|[^`])+`@`(?:``|[^`])+`$/);
     if (alterGrant) {
-      ensure(allowAlter, 'MIGRATION_EXCESS_PRIVILEGES_REJECTED');
-      if (alterGrant[1] === database) tableAlter = true;
+      const emailTable = alterGrant[2] === 'email_verifications';
+      ensure(emailTable ? allowAlter : allowCreditAlter, 'MIGRATION_EXCESS_PRIVILEGES_REJECTED');
+      if (alterGrant[1] === database) {
+        if (emailTable) tableAlter = true;
+        else creditTableAlter = true;
+      }
       continue;
     }
     const match = values[0].match(/^GRANT ([A-Z_, ]+) ON (\*\.\*|`(?:``|[^`])+`\.\*) TO `(?:``|[^`])+`@`(?:``|[^`])+`$/);
@@ -149,6 +162,7 @@ export function checkMigrationPrivileges(rows, database, partialRevokes, {
   if (requireReferences) required.push('REFERENCES');
   if (requireUpdate) required.push('UPDATE');
   if (requireAlter) ensure(tableAlter, 'MIGRATION_PRIVILEGES_MISSING');
+  if (requireCreditAlter) ensure(creditTableAlter, 'MIGRATION_PRIVILEGES_MISSING');
   ensure(required.every((privilege) => targetPrivileges.has(privilege)), 'MIGRATION_PRIVILEGES_MISSING');
 }
 
@@ -175,8 +189,10 @@ async function inspect(connection, config, migrations) {
   checkMigrationPrivileges(grants, config.database, instance.partialRevokes, {
     requireAlter: pending.some(item => item.version === otpMigration),
     allowAlter: migrations.some(item => item.version === otpMigration),
+    requireCreditAlter: pending.some(item => item.version === latestMigration),
+    allowCreditAlter: migrations.some(item => item.version === latestMigration),
     requireReferences: pending.some(item => [version, recoveryMigration, profileMigration, sessionsMigration,
-      levelMigration, latestMigration].includes(item.version)),
+      levelMigration, mentorDetailsMigration].includes(item.version)),
   });
   if (!objects.length) return 0;
   const applied = migrations.slice(0, history.length);

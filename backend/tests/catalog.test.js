@@ -12,10 +12,13 @@ test('approved academic catalog preserves stable identities and prototype cycles
   assert.equal(catalog.careers[0].name, 'Diseño y Desarrollo de Software');
   assert.deepEqual(catalog.cycles, [1, 2, 3, 4, 5, 6]);
   for (const name of ['terms', 'privacy']) {
-    const text = await readFile(new URL(`../docs/legal/${name}-1.0.0.md`, import.meta.url), 'utf8');
-    assert.ok(text.includes('1.0.0'));
+    const version = name === 'terms' ? '1.1.0' : '1.0.0';
+    const text = await readFile(new URL(`../docs/legal/${name}-${version}.md`, import.meta.url), 'utf8');
+    assert.ok(text.includes(version));
     assert.ok(text.includes('revisión jurídica'));
   }
+  assert.match(await readFile(new URL('../docs/legal/terms-1.1.0.md', import.meta.url), 'utf8'),
+    /40 créditos iniciales exactamente una vez/);
 });
 
 test('catalog check has no writes and conflicts fail closed', async () => {

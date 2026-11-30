@@ -21,7 +21,7 @@ CATALOG_ALLOW_WRITE=yes node scripts/academic-catalog.js --apply .env.test.local
 
 Solo admite 127.0.0.1:3306 y las parejas skillswap_test_app/skillswap_ai_test_auth o skillswap_app/skillswap_ai, verificando CURRENT_USER y DATABASE. La configuración principal usa `.env`; no se usan cuentas administrativas. Preparar el cargador no implica autorizar automáticamente su aplicación principal. Las pruebas de escritura se ejecutan exclusivamente en la base aislada. Una inspección pendiente informa missingCareers/missingCycles; tras aplicar deben ser cero.
 
-Los documentos propios [términos 1.0.0](legal/terms-1.0.0.md) y [privacidad 1.0.0](legal/privacy-1.0.0.md) son texto versionado para los futuros modales React. No se modificó el frontend ni se habilitó un endpoint legal. Conservar el texto de cada versión: cambios materiales requieren nueva versión, no reescribir una aceptación histórica. Son documentos iniciales con responsable/contacto y revisión jurídica pendientes antes del servicio público.
+Los documentos propios [términos vigentes 1.1.0](legal/terms-1.1.0.md), [términos históricos 1.0.0](legal/terms-1.0.0.md) y [privacidad 1.0.0](legal/privacy-1.0.0.md) son texto versionado para los futuros modales React. No se modificó el frontend ni se habilitó un endpoint legal. Conservar el texto de cada versión: cambios materiales requieren nueva versión, no reescribir una aceptación histórica. Son documentos iniciales con responsable/contacto y revisión jurídica pendientes antes del servicio público.
 
 ## Registros preparados y compatibilidad del contrato
 

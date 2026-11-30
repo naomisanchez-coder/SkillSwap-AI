@@ -7,6 +7,7 @@ import { createCodeProtection } from '../src/modules/auth/email-code.js';
 import { createEmailVerificationRepository } from '../src/modules/auth/email-verification.repository.js';
 import { createEmailVerificationService } from '../src/modules/auth/email-verification.service.js';
 import { hashPassword } from '../src/modules/auth/password.service.js';
+import { INITIAL_VERIFICATION_CREDITS } from '../src/modules/auth/credit-policy.js';
 
 const requested=Object.keys(process.env).some(key=>key.startsWith('DATABASE_TEST_'));
 test('real isolated verification is atomic, bounded, idempotent and concurrent-safe',{
@@ -36,10 +37,10 @@ test('real isolated verification is atomic, bounded, idempotent and concurrent-s
 
     const success=await fixture();server=createApp({database:db,origins:['http://localhost:5173'],verificationService:service}).listen(0,'127.0.0.1');await new Promise(resolve=>server.once('listening',resolve));
     const response=await fetch('http://127.0.0.1:'+server.address().port+'/api/auth/email/verify',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email:success.email,verificationId:success.id,code:success.code})});
-    assert.equal(response.status,200);assert.deepEqual(await response.json(),{status:'verified',initialCreditsGranted:true,creditsGranted:20,nextAction:'login'});
+    assert.equal(response.status,200);assert.deepEqual(await response.json(),{status:'verified',initialCreditsGranted:true,creditsGranted:INITIAL_VERIFICATION_CREDITS,nextAction:'login'});
     const [[active]]=await db.execute('SELECT status,email_verified_at FROM users WHERE id=?',[success.userId]);assert.equal(active.status,'ACTIVE');assert.ok(active.email_verified_at);
     const [[consumed]]=await db.execute('SELECT status,consumed_at FROM email_verifications WHERE id=?',[success.id]);assert.equal(consumed.status,'CONSUMED');assert.ok(consumed.consumed_at);
-    const [[grant]]=await db.execute('SELECT amount,reason,verification_id,operation_reference FROM credit_transactions WHERE user_id=?',[success.userId]);assert.equal(grant.amount,20);assert.equal(grant.reason,'INITIAL_EMAIL_VERIFICATION');assert.equal(grant.verification_id,success.id);assert.match(grant.operation_reference,/^initial-email-verification:/);
+    const [[grant]]=await db.execute('SELECT amount,reason,verification_id,operation_reference FROM credit_transactions WHERE user_id=?',[success.userId]);assert.equal(grant.amount,INITIAL_VERIFICATION_CREDITS);assert.equal(grant.reason,'INITIAL_EMAIL_VERIFICATION');assert.equal(grant.verification_id,success.id);assert.match(grant.operation_reference,/^initial-email-verification:/);
     const [[noSession]]=await db.execute('SELECT COUNT(*) AS total FROM auth_sessions WHERE user_id=?',[success.userId]);assert.equal(Number(noSession.total),0);await invalid(verify(success));
     const [[oneGrant]]=await db.execute('SELECT COUNT(*) AS total FROM credit_transactions WHERE user_id=?',[success.userId]);assert.equal(Number(oneGrant.total),1);
 

@@ -17,7 +17,7 @@ La corrección final de Figma exige `nombre.apellido@tecsup.edu.pe`, normalizaci
 - Dominio exacto `tecsup.edu.pe`; rechazar personales, subdominios, dominios falsificados, `demo.pe`, usuarios sin punto, alias con `+` y espacios interiores.
 - Formato válido no equivale a propiedad verificada del buzón ni demuestra matrícula vigente.
 - Verificación mediante envío real y código temporal seguro. Nunca reutilizar el código fijo del prototipo.
-- Conceder 20 créditos académicos una sola vez por cuenta, después de verificar correo, sin esperar al onboarding. La operación debe ser atómica y auditable.
+- Conceder 40 créditos académicos una sola vez a cada cuenta nueva, después de verificar correo, sin esperar al onboarding. La operación debe ser atómica y auditable; las concesiones históricas de 20 no se modifican.
 - Una cuenta no verificada no recibe acceso a funcionalidades protegidas.
 - MySQL es la fuente de verdad de identidad, verificación, sesiones, permisos y créditos.
 - Mantener los campos visuales aprobados. No trasladar autenticación ni saldos manipulables del navegador.
@@ -194,12 +194,12 @@ Implementación, configuración y limitaciones: [email-delivery.md](email-delive
 {
   "status": "verified",
   "initialCreditsGranted": true,
-  "creditsGranted": 20,
+  "creditsGranted": 40,
   "nextAction": "login"
 }
 ```
 
-**Autorización y seguridad:** público mediante prueba del desafío; no necesita sesión protegida. Comprobar de forma segura el HMAC, controlar intentos y evitar filtraciones. En una misma conexión y transacción: bloquear usuario/desafío, consumirlo, marcar verificación e insertar movimiento de `+20` con clave única de concesión por usuario. Si falla, revertir toda la operación. Conservar auditoría sin código en claro.
+**Autorización y seguridad:** público mediante prueba del desafío; no necesita sesión protegida. Comprobar de forma segura el HMAC, controlar intentos y evitar filtraciones. En una misma conexión y transacción: bloquear usuario/desafío, consumirlo, marcar verificación e insertar movimiento de `+40` con clave única de concesión por usuario. Si falla, revertir toda la operación. Conservar auditoría sin código en claro.
 
 Las solicitudes paralelas y reintentos no vuelven a conceder créditos. La implementación rechaza desafíos consumidos con el mismo error genérico que otros desafíos inválidos. La restricción `uq_credit_initial_grant`, la referencia de operación y el bloqueo usuario → desafío refuerzan la idempotencia. La navegación después de un éxito cuya respuesta se pierda requiere acordar recuperación de UX sin debilitar la unicidad.
 
@@ -364,7 +364,7 @@ Los valores de estado y saldo son ilustrativos: se consultan de la fuente de ver
 | Gramática completa del correo | Definir segmentos adicionales, números, guiones y nombres compuestos; no relajar los rechazos ya confirmados |
 | Contraseñas | Aprobado: 8–128 puntos de código, Unicode bien formado, sin truncar, hasta 512 bytes |
 | Catálogo | Aprobado: selección de 14 carreras, claves estables versionadas y ciclos 1–6 como configuración inicial; ver academic-catalog.md |
-| Términos y privacidad | Iniciales 1.0.0 aprobados para prototipo; completar responsable/contacto y revisión jurídica antes del servicio público |
+| Términos y privacidad | Términos vigentes 1.1.0 y privacidad 1.0.0 para el prototipo; completar responsable/contacto y revisión jurídica antes del servicio público |
 | Expiración y Recordarme | Aprobado: 30 minutos/8 horas sin recordar; 7 días/30 días con cookie persistente; la inactividad nunca supera el máximo absoluto |
 | Correos duplicados | Aprobado: 409 EMAIL_ALREADY_REGISTERED; unicidad y concurrencia verificadas en MySQL |
 | SMTP y remitente | Seleccionar proveedor y remitente autorizado, configurar autenticación de dominio y probar recepción institucional real |
@@ -405,7 +405,7 @@ Migración: `001_auth_foundation.sql`, validada en `skillswap_ai_test_auth` y ap
 | `student_profiles` | Un perfil por usuario, FK compuesta que exige `STUDENT`, carrera/ciclo existentes y onboarding booleano; sin cuenta de mentor |
 | `email_verifications` | UUID de desafío, propietario, HMAC de 32 bytes y versión de clave, intentos configurables, estados y fechas coherentes |
 | `auth_sessions` | Digest de 32 bytes del identificador opaco, propietario, HMAC CSRF, última actividad, vencimientos absoluto/inactivo, revocación y preferencia remember |
-| `credit_transactions` | Importe entero no nulo/cero, motivo, referencia única, vínculo opcional a desafío del mismo usuario y concesión inicial única de exactamente 20 |
+| `credit_transactions` | Importe entero no nulo/cero, motivo, referencia única, vínculo opcional a desafío del mismo usuario y concesión inicial única; 010 admite 20 histórico y 40 vigente, mientras el servicio emite exclusivamente 40 |
 | `schema_migrations` | Versión única, SHA-256 y fecha UTC, insertados solo al terminar la secuencia sin errores |
 
 Los IDs deben generarse en servidor. TECSUP sigue siendo una institución fija de dominio, no un valor editable por React. La gramática pendiente no se inventa en SQL: la restricción estudiantil impone dominio exacto, punto interior, ausencia de puntos consecutivos y de `+`; el servicio de registro implementa la validación más estricta aprobada. El hash codificado requiere prefijo `$` y longitud mínima, pero SQL no prueba que sea un hash criptográfico válido; esa responsabilidad corresponde al servicio de contraseñas.
@@ -423,17 +423,17 @@ El ejecutor autorizado `database/migrate.js` solo admite `skillswap_ai` y el esq
 
 ## Decisiones aprobadas y alcance de 1.3B
 
-Se conservan exactamente los nueve campos del ejemplo de registro. termsAccepted debe ser booleano true y las dos versiones deben coincidir exactamente con registration.policy.js (1.0.0); el servicio persiste las versiones del servidor y fecha UTC, no versiones arbitrarias. Los textos propios e inmutables están en legal/terms-1.0.0.md y legal/privacy-1.0.0.md; no usar el texto histórico de Figma. Nunca preseleccionar consentimiento. La tabla conserva fecha y ambas versiones; no se añade IP ni seguimiento de dispositivo a esa evidencia.
+Se conservan exactamente los nueve campos del ejemplo de registro. termsAccepted debe ser booleano true y las dos versiones deben coincidir exactamente con registration.policy.js (términos 1.1.0 y privacidad 1.0.0); el servicio persiste las versiones del servidor y fecha UTC, no versiones arbitrarias. Los textos propios e inmutables están en legal/terms-1.1.0.md y legal/privacy-1.0.0.md; legal/terms-1.0.0.md permanece como evidencia histórica y no se reescribe. Nunca preseleccionar consentimiento. La tabla conserva fecha y ambas versiones; no se añade IP ni seguimiento de dispositivo a esa evidencia.
 
 Password: 8–128 puntos de código Unicode bien formados, hasta 512 bytes, sin recorte ni normalización. Hash nativo scrypt N=131072,r=8,p=1, salt 16 bytes y clave 32 bytes, con máximo dos cálculos simultáneos por proceso. Valores extra como role/credits/emailVerified/confirmPassword se rechazan. La institución TECSUP es fija y no se recibe del cliente.
 
 career sigue siendo el nombre del catálogo en el contrato actual; se resuelve a un UUID persistido, rechazando nombres ambiguos/inactivos y ciclos ausentes. La carga conserva únicamente claves estables, nombres y ciclos en un manifiesto 1.0.0; no incluye áreas, departamentos ni facultades. No se cambia el JSON del formulario a IDs sin coordinar React. Los ciclos 1–6 no afirman duración oficial y la carrera no limita habilidades o mentorías.
 
-Solo se implementa el registro. El 201 no verifica correo, no confirma envío, no concede 20 créditos y no crea cookie. React debe seguir sin credenciales en este POST y mostrar el estado pendiente; no intentar consumir todavía login/verificación. Los futuros modales deben mostrar el texto de la versión aceptada; no se añadió endpoint legal ni se modificó frontend.
+El 201 de registro no verifica correo, no confirma envío, no concede créditos y no crea cookie. La concesión única de 40 ocurre exclusivamente al verificar correctamente el OTP. React debe mostrar el estado pendiente y el texto legal vigente; no se modificó frontend.
 
 Protecciones y respuestas implementadas: 400 JSON malformado, 413 cuerpo mayor de 100kb, 415 falta application/json, 422 validación con fields, 409 duplicado confirmado, 403 origen de navegador no autorizado, 429 con Retry-After y 503 por capacidad de hash/limitador. Un fallo interno conserva 500 genérico. Los límites iniciales por proceso son 10/IP y 5/correo cada 60 segundos, con 2000 claves hash en memoria. Los clientes sin Origin pueden usar la API; con Origin deben coincidir exactamente con CORS_ORIGIN. No hay confianza automática en cabeceras de proxy. Una implantación con múltiples procesos requiere revisar el limitador compartido y el proxy.
 
-Pruebas reales: node scripts/verify-local.js utiliza exclusivamente el esquema aislado y la cuenta DML autorizada. Comprueba HTTP 201, consentimiento persistido 1.0.0, hash, 409 y concurrencia, salud 200 y ausencia de sesiones/verificaciones/créditos. No aplica migraciones nuevas. Los endpoints restantes de este documento continúan siendo contratos de trabajo y sus decisiones pendientes no bloquean el registro actual del prototipo.
+Pruebas reales: node scripts/verify-local.js utiliza exclusivamente el esquema aislado y la cuenta DML autorizada. Comprueba HTTP 201, consentimiento vigente persistido, hash, 409 y concurrencia, salud 200 y ausencia de sesiones/verificaciones/créditos. No aplica migraciones nuevas.
 
 ## Estado definitivo de infraestructura 1.4A
 
@@ -441,6 +441,6 @@ La migración 002 está aplicada y validada en skillswap_ai_test_auth y skillswa
 
 La política está aprobada y fijada por el backend. Brevo aceptó dos envíos controlados y la usuaria confirmó recepción del envío directo y del generado por `send-code`; Gmail mostró una advertencia de autenticación del remitente. DKIM/DMARC y un remitente apto para uso público deben quedar validados antes de habilitar envíos a otros estudiantes.
 
-La verificación 1.4B está implementada: exige `PENDING` vigente, intentos disponibles, correo propietario y HMAC correcto bajo bloqueo; excluye `SENDING`, `REVOKED`, `EXPIRED`, `EXHAUSTED` y `CONSUMED`. Consume el desafío, activa la cuenta y registra exactamente `+20` en una sola transacción, sin crear sesión. Las pruebas de extremo a extremo con introducción manual de un OTP real requieren autorización específica y no forman parte de la suite automática.
+La verificación 1.4B está implementada: exige `PENDING` vigente, intentos disponibles, correo propietario y HMAC correcto bajo bloqueo; excluye `SENDING`, `REVOKED`, `EXPIRED`, `EXHAUSTED` y `CONSUMED`. Consume el desafío, activa la cuenta y registra exactamente `+40` para cuentas nuevas en una sola transacción, sin crear sesión. Las pruebas de extremo a extremo con introducción manual de un OTP real requieren autorización específica y no forman parte de la suite automática.
 
 Ver [validación de 002](otp-migration-002.md) y [configuración de correo](email-delivery.md). Se conservaron ambos SQL y sus checksums, catálogo principal y fila original de 001. Las pruebas de negocio escriben exclusivamente en el esquema aislado.

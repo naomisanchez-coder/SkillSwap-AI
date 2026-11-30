@@ -86,7 +86,7 @@ try {
   await auth.register({ firstName: 'Temporal', lastName: 'Validación', email,
     career: 'Diseño y Desarrollo de Software', cycle: 4,
     password: randomBytes(24).toString('base64url'), termsAccepted: true,
-    termsVersion: '1.0.0', privacyVersion: '1.0.0' });
+    termsVersion: '1.1.0', privacyVersion: '1.0.0' });
   const [[created]] = await database.execute('SELECT id FROM users WHERE email=?', [email]);
   userId = created.id;
   const request = await emailService.request({ email });

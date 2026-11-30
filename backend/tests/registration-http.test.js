@@ -6,7 +6,7 @@ import { createRegistrationLimiter } from '../src/modules/auth/registration.limi
 
 const body = () => ({ firstName: 'Prueba', lastName: 'Aislada', email: 'prueba.aislada@tecsup.edu.pe',
   career: 'Carrera autorizada', cycle: 3, password: 'test-only-secret',
-  termsAccepted: true, termsVersion: '1.0.0', privacyVersion: '1.0.0' });
+  termsAccepted: true, termsVersion: '1.1.0', privacyVersion: '1.0.0' });
 async function withApp(work) {
   const app = createApp({ database: { check: async () => {} }, origins: ['http://localhost:5173'] });
   const server = app.listen(0, '127.0.0.1');
@@ -22,7 +22,7 @@ test('service validates before hashing, stamps server consent and exposes an exp
     calls++;
     assert.equal(input.password, undefined);
     assert.equal(input.termsAcceptedAt, date);
-    assert.equal(input.termsVersion, '1.0.0');
+    assert.equal(input.termsVersion, '1.1.0');
     assert.equal(input.privacyVersion, '1.0.0');
     assert.equal(input.passwordHash, 'not-plaintext');
     return { email: input.email, passwordHash: input.passwordHash, id: 'internal' };

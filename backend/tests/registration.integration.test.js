@@ -74,7 +74,7 @@ test('isolated registration: real repository + HTTP, consent, hashes, concurrent
         headers: { 'Content-Type': 'application/json', Origin: 'http://localhost:5173' },
         body: JSON.stringify({ firstName: 'Prueba', lastName: 'Aislada', email,
           career: careerName, cycle: 3, password, termsAccepted: true,
-          termsVersion: '1.0.0', privacyVersion: '1.0.0' }) });
+          termsVersion: '1.1.0', privacyVersion: '1.0.0' }) });
       assert.equal((await fetch(`${base}/api/health`)).status, 200);
       assert.equal((await fetch(`${base}/api/health/db`)).status, 200);
       const response = await post(` ${emails[2].toUpperCase()} `);
@@ -85,7 +85,7 @@ test('isolated registration: real repository + HTTP, consent, hashes, concurrent
       assert.deepEqual(await response.json(), { user: { email: emails[2], role: 'student',
         emailVerified: false, onboardingComplete: false } });
       const [[consent]] = await db.execute('SELECT terms_version, privacy_version, terms_accepted_at FROM users WHERE email = ?', [emails[2]]);
-      assert.equal(consent.terms_version, '1.0.0');
+      assert.equal(consent.terms_version, '1.1.0');
       assert.equal(consent.privacy_version, '1.0.0');
       assert.ok(consent.terms_accepted_at instanceof Date);
       const duplicate = await post(emails[2]);

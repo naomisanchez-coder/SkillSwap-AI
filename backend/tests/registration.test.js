@@ -7,10 +7,10 @@ import { hashPassword } from '../src/modules/auth/password.service.js';
 import { createAuthRepository } from '../src/modules/auth/auth.repository.js';
 
 // Approved policy, shared with the service.
-const policy = { minLength: 8, maxLength: 128, termsVersion: '1.0.0', privacyVersion: '1.0.0' };
+const policy = { minLength: 8, maxLength: 128, termsVersion: '1.1.0', privacyVersion: '1.0.0' };
 const valid = () => ({ firstName: 'Prueba', lastName: 'Aislada', email: 'prueba.aislada@tecsup.edu.pe',
   career: 'Catalogo sintetico', cycle: 3, password: randomBytes(16).toString('hex'),
-  termsAccepted: true, termsVersion: '1.0.0', privacyVersion: '1.0.0' });
+  termsAccepted: true, termsVersion: '1.1.0', privacyVersion: '1.0.0' });
 const validationError = (error) => error.code === 'VALIDATION_ERROR' && error.status === 422;
 
 test('nine-field validator normalizes only expected fields and preserves password bytes', () => {

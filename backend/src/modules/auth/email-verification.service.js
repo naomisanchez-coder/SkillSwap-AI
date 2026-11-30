@@ -1,5 +1,6 @@
 import { PublicError } from '../../errors/PublicError.js';
 import { otpDigits } from './email.policy.js';
+import { INITIAL_VERIFICATION_CREDITS } from './credit-policy.js';
 
 export function validateVerificationRequest(input) {
   if (!input || typeof input !== 'object' || Array.isArray(input) ||
@@ -28,7 +29,7 @@ export function createEmailVerificationService(repository, protection) {
           digest: protection.digest({ id: input.verificationId, email: input.email, code: input.code }),
           keyVersion: protection.keyVersion });
         if (result?.outcome !== 'VERIFIED') throw new PublicError('VERIFICATION_INVALID');
-        if (result.creditsGranted !== 20) throw new Error('Invalid initial credit grant');
+        if (result.creditsGranted !== INITIAL_VERIFICATION_CREDITS) throw new Error('Invalid initial credit grant');
         return { status: 'verified', initialCreditsGranted: true,
           creditsGranted: result.creditsGranted, nextAction: 'login' };
       } catch (error) {
