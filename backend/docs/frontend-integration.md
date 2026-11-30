@@ -95,6 +95,7 @@ Las rutas de oferta, agenda e inicio/finalización de sesiones ya son servicios 
 ## Contratos que deben contrastarse con React
 
 1. Usar los nombres JSON documentados; no adaptar silenciosamente `career`, `cycle`, `skillId`, `mentorId`, `sessionId`, `verificationId`, `remember` ni los campos de consentimiento.
+   En `POST /api/auth/register`, React debe enviar `termsVersion: "1.1.0"`, `privacyVersion: "1.0.0"` y `termsAccepted: true` solo después de una aceptación explícita; el backend rechaza versiones distintas y conserva `1.0.0` únicamente como versión histórica de términos.
 2. Tratar identificadores como cadenas opacas y fechas como ISO-8601 UTC; la presentación local corresponde a la UI.
 3. No calcular en el navegador costos, estados, saldo, retenciones, reembolsos ni permisos. El backend es la fuente de verdad.
 4. Presentar los códigos de error de `{error:{code,message,fields}}`; `fields` solo aparece en validaciones.
