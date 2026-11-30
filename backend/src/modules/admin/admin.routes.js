@@ -38,5 +38,6 @@ export function createAdminRouter({ origins, sessionService, adminService, cooki
   router.get('/sessions', controller?.sessions ?? (() => {}));
   router.get('/sessions/:sessionId', controller?.session ?? (() => {}));
   router.get('/credit-transactions', controller?.credits ?? (() => {}));
+  router.get('/audit-events', controller?.audit ?? (() => {}));
   return router;
 }

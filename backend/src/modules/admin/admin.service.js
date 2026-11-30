@@ -34,12 +34,13 @@ function applicationQuery(query) {
   const allowed = ['limit', 'offset', 'status', 'skillId', 'search'];
   if (!query || typeof query !== 'object' || Array.isArray(query) || Object.keys(query).some(key => !allowed.includes(key)) ||
       Object.values(query).some(Array.isArray)) throw new PublicError('VALIDATION_ERROR', { query: 'Usa únicamente filtros permitidos.' });
-  const status = query.status === undefined ? null : String(query.status).toUpperCase();
-  if (status && !['PENDING', 'APPROVED', 'REJECTED'].includes(status)) throw new PublicError('VALIDATION_ERROR', { status: 'Selecciona un estado válido.' });
+  const requestedStatus = query.status === undefined ? 'PENDING' : String(query.status).toUpperCase();
+  if (!['ALL', 'PENDING', 'APPROVED', 'REJECTED'].includes(requestedStatus)) throw new PublicError('VALIDATION_ERROR', { status: 'Selecciona un estado válido.' });
   const search = query.search === undefined ? null : String(query.search).trim();
   if (search !== null && (search.length < 2 || search.length > 80 || /[\u0000-\u001f\u007f]/.test(search))) throw new PublicError('VALIDATION_ERROR', { search: 'Busca entre 2 y 80 caracteres.' });
   return { limit: boundedInteger(query.limit, 'limit', 20, 50), offset: boundedInteger(query.offset, 'offset', 0, 10000),
-    status, skillId: query.skillId === undefined ? null : identifier(query.skillId, 'skillId'), search };
+    status: requestedStatus === 'ALL' ? null : requestedStatus,
+    skillId: query.skillId === undefined ? null : identifier(query.skillId, 'skillId'), search };
 }
 function userQuery(query) {
   const allowed = ['limit', 'offset', 'role', 'status', 'mentor', 'search'];
@@ -116,5 +117,6 @@ export function createAdminService(repository, readPrivateFile) {
     sessions(query) { return repository.sessions(listQuery(query, { status: ['UPCOMING', 'ACTIVE', 'AWAITING_VALIDATION', 'COMPLETED', 'CANCELLED'], userId: 'uuid' })); },
     session(sessionId) { return repository.session(identifier(sessionId, 'sessionId')); },
     credits(query) { return repository.credits(listQuery(query, { userId: 'uuid', reason: ['INITIAL_EMAIL_VERIFICATION', 'SESSION_HOLD', 'SESSION_EARNING', 'SESSION_REFUND'] })); },
+    audit(query) { return repository.audit(listQuery(query, { scope: ['MENTOR_APPLICATION', 'SESSION'], actorId: 'uuid' })); },
   });
 }

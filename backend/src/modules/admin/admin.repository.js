@@ -272,5 +272,27 @@ export function createAdminRepository(database) {
         lastName: row.last_name }, amount: Number(row.amount), reason: row.reason, reference: row.operation_reference,
         sessionId: row.session_id ?? null, holdStatus: row.hold_status ?? null, occurredAt: timestamp(row.created_at) }));
     },
+    async audit(filters) {
+      const sources = [];
+      const values = [];
+      if (!filters.scope || filters.scope === 'MENTOR_APPLICATION') {
+        sources.push(`SELECT 'MENTOR_APPLICATION' scope,id,application_id resource_id,actor_user_id,
+          event_type,from_status,to_status,notes,created_at FROM mentor_application_events
+          ${filters.actorId ? 'WHERE actor_user_id=?' : ''}`);
+        if (filters.actorId) values.push(filters.actorId);
+      }
+      if (!filters.scope || filters.scope === 'SESSION') {
+        sources.push(`SELECT 'SESSION' scope,id,session_id resource_id,actor_user_id,
+          event_type,from_status,to_status,NULL notes,created_at FROM mentoring_session_events
+          ${filters.actorId ? 'WHERE actor_user_id=?' : ''}`);
+        if (filters.actorId) values.push(filters.actorId);
+      }
+      values.push(filters.limit, filters.offset);
+      const [rows] = await database.execute(`SELECT * FROM (${sources.join(' UNION ALL ')}) audit
+        ORDER BY created_at DESC,id DESC LIMIT ? OFFSET ?`, values);
+      return rows.map(row => ({ id: row.id, scope: row.scope, resourceId: row.resource_id,
+        actorId: row.actor_user_id, action: row.event_type, fromStatus: row.from_status ?? null,
+        toStatus: row.to_status ?? null, reason: row.notes ?? null, occurredAt: timestamp(row.created_at) }));
+    },
   });
 }

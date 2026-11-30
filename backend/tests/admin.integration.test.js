@@ -152,6 +152,25 @@ test('real isolated ADMIN flow approves three synthetic mentors, audits levels a
       (SELECT COUNT(*) FROM mentor_skill_levels WHERE assigned_by=?) levels`, [adminId, adminId, adminId]);
     assert.deepEqual({ approvals: Number(audit.approvals), rejections: Number(audit.rejections),
       levels: Number(audit.levels) }, { approvals: 3, rejections: 1, levels: 3 });
+    const dashboard = await adminService.dashboard();
+    assert.ok(dashboard.users.enabledMentors >= 3);
+    assert.ok(dashboard.mentorApplications.approved >= 3);
+    assert.equal(dashboard.incidents.available, false);
+    const approved = await adminService.pending({ status: 'approved', limit: '10' });
+    assert.equal(approved.filter(item => applications.some(candidate => candidate.id === item.id)).length, 3);
+    const detail = await adminService.application(applications[0].id);
+    assert.equal(detail.status, 'APPROVED');
+    assert.equal((await adminService.applicationEvents(applications[0].id, { limit: '10' }))
+      .some(event => event.type === 'APPROVED'), true);
+    assert.equal((await adminService.users({ mentor: 'true', limit: '20' }))
+      .filter(item => users.some(candidate => candidate.id === item.id)).length, 3);
+    assert.ok((await adminService.user(users[0].id)).applications.some(item => item.status === 'APPROVED'));
+    assert.equal((await adminService.offers({ status: 'active', limit: '20' }))
+      .filter(item => offerIds.includes(item.id)).length, 3);
+    assert.ok((await adminService.availability({ mentorId: users[0].id })).length > 0);
+    assert.deepEqual(await adminService.sessions({ userId: users[0].id }), []);
+    assert.deepEqual(await adminService.credits({ userId: users[0].id }), []);
+    assert.equal((await adminService.audit({ scope: 'mentor_application', actorId: adminId, limit: '20' })).length, 4);
   } finally {
     try {
       await database.transaction(async tx => {

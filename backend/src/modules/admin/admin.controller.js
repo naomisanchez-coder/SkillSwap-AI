@@ -50,5 +50,8 @@ export function createAdminController(service) {
     async credits(request, response) {
       response.set('Cache-Control', 'no-store').status(200).json({ transactions: await service.credits(request.query) });
     },
+    async audit(request, response) {
+      response.set('Cache-Control', 'no-store').status(200).json({ events: await service.audit(request.query) });
+    },
   });
 }
