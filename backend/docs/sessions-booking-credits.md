@@ -44,6 +44,8 @@ Al validar una sesión, una única transacción inserta `SESSION_EARNING` para e
 Todas las rutas exigen una sesión `STUDENT`; las mutaciones además exigen origen permitido, JSON y CSRF vinculado a la sesión.
 
 - `GET /api/student/explore/mentors/:mentorId/availability`
+- `GET /api/student/mentor/dashboard`: agrega capacidades aprobadas, ofertas, agenda, sesiones,
+  ganancias, liquidaciones pendientes y valoraciones reales del mentor autenticado.
 - `GET|PUT /api/student/mentor/availability`
 - `GET /api/student/mentor/offers`
 - `PUT /api/student/mentor/offers/:skillId`

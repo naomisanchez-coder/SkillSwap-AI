@@ -81,16 +81,22 @@ Estudiante:
 - `GET /api/student/explore/mentors/:mentorId`
 - `GET /api/student/recommendations`
 - `GET /api/student/explore/mentors/:mentorId/availability`
+- `GET /api/student/mentor/dashboard`
+- `GET|PUT /api/student/mentor/offers[/:skillId]`
+- `GET|PUT /api/student/mentor/availability`
 - `POST /api/student/bookings`
 - `GET /api/student/sessions`
 - `GET /api/student/sessions/:sessionId`
 - `POST /api/student/sessions/:sessionId/cancel`
 - `POST /api/student/sessions/:sessionId/validate`
+- `PUT /api/student/sessions/:sessionId/meeting-link`
+- `POST /api/student/sessions/:sessionId/start`
+- `POST /api/student/sessions/:sessionId/performed`
 - `POST /api/student/sessions/:sessionId/reviews`
 - `GET /api/student/session-credits`
 - `POST /api/student/ai/chat`
 
-Las rutas de oferta, agenda e inicio/finalización de sesiones ya son servicios backend del rol mentor, pero sus pantallas pertenecen a la segunda etapa. Las rutas `/api/admin/mentor-applications` y asignación de nivel son operaciones administrativas mínimas reutilizables; no constituyen un panel ADMIN completo.
+Las rutas de oferta, agenda e inicio/finalización de sesiones son capacidades mentor de la misma cuenta `STUDENT`; no existe un rol o perfil académico paralelo. Su contrato completo está en [mentor-backend.md](mentor-backend.md). Sus pantallas permanecen pendientes de integración. Las rutas `/api/admin/mentor-applications` y asignación de nivel son operaciones administrativas mínimas reutilizables; no constituyen un panel ADMIN completo.
 
 ## Contratos que deben contrastarse con React
 
