@@ -1,15 +1,80 @@
-# Diagnóstico y plan de respaldo local
+# Backup y restauración local de `skillswap_ai_demo`
 
-El diagnóstico encontró MySQL Community 8.4.13 en `/usr/local/mysql/bin`, además de `tar` y `shasum`. El almacenamiento privado está configurado, contiene seis objetos y su directorio tiene modo `0700`, pero actualmente se encuentra dentro del repositorio de trabajo (aunque ignorado). Esto evita publicación accidental, pero no ofrece independencia ante pérdida del directorio.
+Este procedimiento usa MySQL Community 8.4.13 y conserva la copia fuera del repositorio. No respalda ni modifica `skillswap_ai` o `skillswap_ai_test_auth`. Las migraciones 009 y 010 no se aplican como parte del backup.
 
-## Respaldo propuesto
+## Condiciones previas
 
-1. Crear fuera del repositorio un directorio privado y fechado, por ejemplo `/Users/naomisanchez/SkillSwap-backups/AAAA-MM-DD_HHMMSS`, con modo `0700`.
-2. Configurar las credenciales demo mediante un archivo temporal `--defaults-extra-file` con modo `0600`, o un login path de MySQL. No pasar la contraseña como argumento ni guardarla en el repositorio.
-3. Ejecutar `/usr/local/mysql/bin/mysqldump` contra `skillswap_ai_demo` con `--single-transaction`, `--quick`, `--routines`, `--events`, `--triggers`, `--hex-blob`, `--set-gtid-purged=OFF` y `--no-tablespaces`. La cuenta usada necesita permisos de lectura y metadatos suficientes; no ampliar permisos automáticamente.
-4. Archivar por separado el directorio privado completo, conservando permisos. Generar SHA-256 para el dump y el archivo; guardar un manifiesto con versión de MySQL, fecha, esquema y conteos, sin secretos ni rutas de objetos individuales.
-5. Marcar el conjunto como solo lectura y conservarlo fuera del repositorio. Un dump sin su archivo privado asociado no es un respaldo completo de solicitudes y fotografías.
+- Detener Express y cualquier proceso que escriba en demo. La cuenta limitada no posee `PROCESS` ni `BACKUP_ADMIN`, por lo que no puede congelar u observar transacciones de otros usuarios.
+- `.env.demo.local` debe permanecer ignorado, con modo `0600`, destino `skillswap_ai_demo` e identidad `skillswap_demo_app`.
+- El almacenamiento privado debe ser un directorio real `0700`, sin archivos en staging.
+- `/Users/naomisanchez/SkillSwap-backups` debe estar fuera del repositorio y tener modo `0700`.
 
-## Prueba de recuperación
+El script toma un dump InnoDB con `--single-transaction` y compara tablas, conteos, migraciones y el inventario de archivos antes y después. También compara tamaño y SHA-256 de cada objeto con `private_files`. Si algo cambia, deja el directorio marcado como incompleto y no lo presenta como respaldo válido. Esta comprobación es adecuada para el entorno local detenido; no sustituye una barrera de backup coordinada para producción con múltiples escritores.
 
-Crear posteriormente un esquema aislado nuevo, nunca sobrescribir `skillswap_ai_demo`, restaurar allí el dump con una cuenta temporal limitada y extraer el archivo privado a una ruta de restauración separada. Comparar checksums, historial de migraciones, conteos, claves foráneas y lectura de los seis objetos. El respaldo solo se considera recuperable después de esta prueba. Esta intervención no ejecutó dump, restauración ni cambios de permisos MySQL.
+## Crear y verificar
+
+Desde `backend/`:
+
+```sh
+npm run backup:demo -- .env.demo.local /Users/naomisanchez/SkillSwap-backups
+npm run backup:verify -- /Users/naomisanchez/SkillSwap-backups/skillswap-ai-demo-<fecha>
+```
+
+La copia final contiene solamente:
+
+- `skillswap_ai_demo.sql`, con estructura, datos, restricciones e historial, sin `DROP`, `TRUNCATE`, selección/creación de esquema, bloqueos de tablas ni desactivación de índices;
+- los objetos `READY` referenciados por `private_files`, con rutas opacas y permisos `0600`;
+- `manifest.json` y `manifest.sha256`, sin contraseñas, claves API ni archivos `.env`.
+
+El manifiesto registra versión, esquema, identidad técnica, tablas, conteos, claves foráneas, migraciones, tamaños y hashes. No debe publicarse: sigue siendo parte de un backup privado.
+
+## Autorización mínima para restaurar
+
+La restauración requiere un cuarto esquema vacío y una cuenta distinta. Las cuentas demo actuales no pueden crearlos. Una cuenta administrativa autorizada debe ejecutar manualmente, con una contraseña introducida localmente:
+
+```sql
+CREATE DATABASE `skillswap_ai_restore_20261130`
+  CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci;
+CREATE USER 'skillswap_restore_app'@'127.0.0.1' IDENTIFIED BY '<contraseña-local>';
+GRANT SELECT, INSERT, CREATE, REFERENCES
+  ON `skillswap\_ai\_restore\_20261130`.*
+  TO 'skillswap_restore_app'@'127.0.0.1';
+```
+
+No conceder privilegios globales, `DROP`, `TRUNCATE`, administración ni acceso a los tres esquemas existentes. Antes de restaurar, comprobar `SHOW GRANTS` y que el esquema objetivo no tenga tablas.
+
+## Restaurar sin sobrescribir
+
+Crear un archivo privado ignorado `backend/.env.restore.local`, modo `0600`, con las variables `RESTORE_DB_HOST`, `RESTORE_DB_PORT`, `RESTORE_DB_NAME`, `RESTORE_DB_USER` y `RESTORE_DB_PASSWORD`. El nombre debe seguir `skillswap_ai_restore_YYYYMMDD` o incluir `_HHMMSS`.
+
+Crear además una opción temporal MySQL `0600`, fuera del repositorio:
+
+```ini
+[client]
+password="<contraseña-local>"
+```
+
+Después de confirmar que el esquema está vacío:
+
+```sh
+/usr/local/mysql/bin/mysql \
+  --defaults-extra-file=/ruta/privada/restore-client.cnf \
+  --host=127.0.0.1 --port=3306 --user=skillswap_restore_app \
+  --database=skillswap_ai_restore_20261130 \
+  < /Users/naomisanchez/SkillSwap-backups/skillswap-ai-demo-<fecha>/skillswap_ai_demo.sql
+```
+
+Copiar `private-files/` a una ruta nueva, externa al repositorio, con directorios `0700` y archivos `0600`; no sustituir el almacenamiento demo original. Validar únicamente mediante lecturas:
+
+```sh
+npm run backup:verify-restore -- \
+  /Users/naomisanchez/SkillSwap-backups/skillswap-ai-demo-<fecha> \
+  .env.restore.local \
+  /ruta/privada/restauracion/private-files
+```
+
+El verificador compara tablas, conteos, historial, claves foráneas y hashes de archivos. No crea esquemas, no escribe datos y rechaza `root`, las cuentas aplicativas existentes y cualquier destino que no tenga el prefijo aislado aprobado.
+
+## Limitaciones
+
+Un respaldo local no protege frente a pérdida simultánea del equipo, malware o acceso al usuario de macOS. Debe copiarse posteriormente a un medio cifrado independiente y probarse periódicamente. No eliminar el backup ni el esquema restaurado hasta recibir autorización expresa.

@@ -371,6 +371,10 @@ La verificación bloquea usuario y desafío en orden estable. Consumo, activaci�
 
 Las pruebas reales usan exclusivamente skillswap_ai_test_auth y skillswap_test_app; cubren código correcto/incorrecto, expiración, cinco intentos, todos los estados no verificables, propietario distinto, consumo, concurrencia, idempotencia, rollback de activación/crédito, historial y ausencia de sesiones. La prueba E2E con un OTP recibido y escrito manualmente requiere autorización específica; no se automatiza ni conserva el código.
 
+## Backup local del entorno demo
+
+Los scripts `backup:demo`, `backup:verify` y `backup:verify-restore` generan y comprueban copias privadas fuera del repositorio. El dump se limita a `skillswap_ai_demo`, usa snapshot InnoDB y se acompaña de los archivos privados referenciados y un manifiesto SHA-256. No crea ni elimina esquemas. La preparación manual y los permisos mínimos para una restauración aislada están en [docs/local-backup-plan.md](docs/local-backup-plan.md).
+
 ## Migración OTP 002 (aplicada en ambas bases)
 
 Ver [otp-migration-002.md](docs/otp-migration-002.md): control persistente por HMAC para cualquier correo, estado SENDING no verificable y transición condicionada a PENDING después de aceptación SMTP y confirmación MySQL. Nueva clave privada independiente OTP_RATE_HMAC_KEY_HEX; no se cambia ningún archivo privado ni se conceden permisos.
