@@ -12,6 +12,9 @@ async function withApp(role, work) {
     async application(id) { calls.push(['application', id]); return { id, status: 'PENDING' }; },
     async applicationEvents(id, query) { calls.push(['events', id, query]); return []; },
     async users(query) { calls.push(['users', query]); return []; }, async user(id) { calls.push(['user', id]); return { id }; },
+    async offers(query) { calls.push(['offers', query]); return []; }, async availability(query) { calls.push(['availability', query]); return []; },
+    async sessions(query) { calls.push(['sessions', query]); return []; }, async session(id) { calls.push(['session', id]); return { id }; },
+    async credits(query) { calls.push(['credits', query]); return []; },
     async dashboard() { calls.push(['dashboard']); return { users: { students: 0 }, incidents: { available: false } }; },
     async document(id, type) { calls.push(['document', id, type]); return { buffer: Buffer.from('PDF'), mediaType: 'application/pdf' }; },
     async decide(id, applicationId, body) { calls.push(['decide', id, applicationId, body]); return { id: applicationId }; },
@@ -38,6 +41,11 @@ test('ADMIN routes reject anonymous and STUDENT sessions while private documents
     assert.equal((await fetch(`${base}/api/admin/mentor-applications/${id}/events?limit=10`, { headers: headers() })).status, 200);
     assert.equal((await fetch(`${base}/api/admin/users?role=student&mentor=true`, { headers: headers() })).status, 200);
     assert.equal((await fetch(`${base}/api/admin/users/${id}`, { headers: headers() })).status, 200);
+    assert.equal((await fetch(`${base}/api/admin/mentor-offers?status=active`, { headers: headers() })).status, 200);
+    assert.equal((await fetch(`${base}/api/admin/mentor-availability?mentorId=${id}`, { headers: headers() })).status, 200);
+    assert.equal((await fetch(`${base}/api/admin/sessions?status=completed`, { headers: headers() })).status, 200);
+    assert.equal((await fetch(`${base}/api/admin/sessions/${id}`, { headers: headers() })).status, 200);
+    assert.equal((await fetch(`${base}/api/admin/credit-transactions?userId=${id}`, { headers: headers() })).status, 200);
     const document = await fetch(`${base}/api/admin/mentor-applications/123e4567-e89b-12d3-a456-426614174000/documents/certificate`,
       { headers: headers() });
     assert.equal(document.status, 200);

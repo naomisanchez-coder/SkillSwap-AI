@@ -194,5 +194,83 @@ export function createAdminRepository(database) {
         activity: { studentSessions: Number(activity.student_sessions), mentorSessions: Number(activity.mentor_sessions),
           activeOffers: Number(activity.active_offers) } };
     },
+    async offers(filters) {
+      const where = [], values = [];
+      if (filters.status) { where.push('mo.status=?'); values.push(filters.status); }
+      if (filters.mentorId) { where.push('mo.mentor_user_id=?'); values.push(filters.mentorId); }
+      values.push(filters.limit, filters.offset);
+      const [rows] = await database.execute(`SELECT mo.id,mo.status,mo.mentor_user_id,u.first_name,u.last_name,
+        s.id skill_id,s.code,s.name,lc.code level_code,lc.name level_name,lc.rank_value
+        FROM mentor_offers mo JOIN users u ON u.id=mo.mentor_user_id JOIN skill_catalog s ON s.id=mo.skill_id
+        LEFT JOIN mentor_skill_levels msl ON msl.offer_id=mo.id LEFT JOIN skill_level_catalog lc ON lc.code=msl.level_code
+        ${where.length ? `WHERE ${where.join(' AND ')}` : ''} ORDER BY mo.created_at DESC,mo.id DESC LIMIT ? OFFSET ?`, values);
+      return rows.map(row => ({ id: row.id, status: row.status, mentor: { id: row.mentor_user_id,
+        firstName: row.first_name, lastName: row.last_name }, skill: { id: row.skill_id, code: row.code, name: row.name },
+        level: row.level_code ? { code: row.level_code, name: row.level_name, rank: Number(row.rank_value) } : null }));
+    },
+    async availability(filters) {
+      const values = []; let where = '';
+      if (filters.mentorId) { where = 'WHERE a.mentor_user_id=?'; values.push(filters.mentorId); }
+      values.push(filters.limit, filters.offset);
+      const [rows] = await database.execute(`SELECT a.id,a.mentor_user_id,u.first_name,u.last_name,a.weekday,
+        TIME_FORMAT(a.start_time,'%H:%i') start,TIME_FORMAT(a.end_time,'%H:%i') end,a.timezone,a.is_active
+        FROM mentor_availability a JOIN users u ON u.id=a.mentor_user_id ${where}
+        ORDER BY a.mentor_user_id,a.weekday,a.start_time,a.id LIMIT ? OFFSET ?`, values);
+      return rows.map(row => ({ id: row.id, mentor: { id: row.mentor_user_id, firstName: row.first_name,
+        lastName: row.last_name }, weekday: Number(row.weekday), start: row.start, end: row.end,
+        timezone: row.timezone, active: Boolean(row.is_active) }));
+    },
+    async sessions(filters) {
+      const where = [], values = [];
+      if (filters.status) { where.push('ms.status=?'); values.push(filters.status); }
+      if (filters.userId) { where.push('(ms.student_user_id=? OR ms.mentor_user_id=?)'); values.push(filters.userId, filters.userId); }
+      values.push(filters.limit, filters.offset);
+      const [rows] = await database.execute(`SELECT ms.id,ms.status,ms.student_user_id,su.first_name student_first,
+        su.last_name student_last,ms.mentor_user_id,mu.first_name mentor_first,mu.last_name mentor_last,
+        sk.id skill_id,sk.code,sk.name,ms.starts_at,ms.ends_at,ms.duration_minutes,ms.credit_cost,
+        h.status hold_status,sr.rating FROM mentoring_sessions ms JOIN users su ON su.id=ms.student_user_id
+        JOIN users mu ON mu.id=ms.mentor_user_id JOIN mentor_offers mo ON mo.id=ms.offer_id
+        JOIN skill_catalog sk ON sk.id=mo.skill_id LEFT JOIN session_credit_holds h ON h.session_id=ms.id
+        LEFT JOIN session_reviews sr ON sr.session_id=ms.id ${where.length ? `WHERE ${where.join(' AND ')}` : ''}
+        ORDER BY ms.starts_at DESC,ms.id DESC LIMIT ? OFFSET ?`, values);
+      return rows.map(row => ({ id: row.id, status: row.status, student: { id: row.student_user_id,
+        firstName: row.student_first, lastName: row.student_last }, mentor: { id: row.mentor_user_id,
+        firstName: row.mentor_first, lastName: row.mentor_last }, skill: { id: row.skill_id, code: row.code, name: row.name },
+        startsAt: timestamp(row.starts_at), endsAt: timestamp(row.ends_at), durationMinutes: Number(row.duration_minutes),
+        creditCost: Number(row.credit_cost), holdStatus: row.hold_status, rating: row.rating === null ? null : Number(row.rating) }));
+    },
+    async session(sessionId) {
+      const [found] = await database.execute(`SELECT id,status,student_user_id,mentor_user_id,starts_at,ends_at,
+        duration_minutes,credit_cost,meeting_url,started_at,performed_at,validated_at,cancelled_at
+        FROM mentoring_sessions WHERE id=?`, [sessionId]);
+      if (found.length !== 1) throw new PublicError('FORBIDDEN');
+      const [events] = await database.execute(`SELECT id,actor_user_id,event_type,from_status,to_status,created_at
+        FROM mentoring_session_events WHERE session_id=? ORDER BY created_at,id`, [sessionId]);
+      const row = found[0];
+      return { id: row.id, status: row.status, studentId: row.student_user_id, mentorId: row.mentor_user_id,
+        startsAt: timestamp(row.starts_at), endsAt: timestamp(row.ends_at), durationMinutes: Number(row.duration_minutes),
+        creditCost: Number(row.credit_cost), meetingUrl: row.meeting_url ?? null,
+        startedAt: row.started_at ? timestamp(row.started_at) : null,
+        performedAt: row.performed_at ? timestamp(row.performed_at) : null,
+        validatedAt: row.validated_at ? timestamp(row.validated_at) : null,
+        cancelledAt: row.cancelled_at ? timestamp(row.cancelled_at) : null,
+        events: events.map(row => ({ id: row.id, actorId: row.actor_user_id,
+          type: row.event_type, fromStatus: row.from_status ?? null, toStatus: row.to_status ?? null,
+          occurredAt: timestamp(row.created_at) })) };
+    },
+    async credits(filters) {
+      const where = [], values = [];
+      if (filters.userId) { where.push('ct.user_id=?'); values.push(filters.userId); }
+      if (filters.reason) { where.push('ct.reason=?'); values.push(filters.reason); }
+      values.push(filters.limit, filters.offset);
+      const [rows] = await database.execute(`SELECT ct.id,ct.user_id,u.first_name,u.last_name,ct.amount,ct.reason,
+        ct.operation_reference,ct.created_at,h.session_id,h.status hold_status
+        FROM credit_transactions ct JOIN users u ON u.id=ct.user_id
+        LEFT JOIN session_credit_holds h ON h.hold_transaction_id=ct.id OR h.settlement_transaction_id=ct.id OR h.refund_transaction_id=ct.id
+        ${where.length ? `WHERE ${where.join(' AND ')}` : ''} ORDER BY ct.created_at DESC,ct.id DESC LIMIT ? OFFSET ?`, values);
+      return rows.map(row => ({ id: row.id, user: { id: row.user_id, firstName: row.first_name,
+        lastName: row.last_name }, amount: Number(row.amount), reason: row.reason, reference: row.operation_reference,
+        sessionId: row.session_id ?? null, holdStatus: row.hold_status ?? null, occurredAt: timestamp(row.created_at) }));
+    },
   });
 }

@@ -33,5 +33,10 @@ export function createAdminRouter({ origins, sessionService, adminService, cooki
   router.put('/mentor-offers/:offerId/level', mutation, json, controller?.assignLevel ?? (() => {}));
   router.get('/users', controller?.users ?? (() => {}));
   router.get('/users/:userId', controller?.user ?? (() => {}));
+  router.get('/mentor-offers', controller?.offers ?? (() => {}));
+  router.get('/mentor-availability', controller?.availability ?? (() => {}));
+  router.get('/sessions', controller?.sessions ?? (() => {}));
+  router.get('/sessions/:sessionId', controller?.session ?? (() => {}));
+  router.get('/credit-transactions', controller?.credits ?? (() => {}));
   return router;
 }

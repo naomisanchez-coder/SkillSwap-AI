@@ -56,6 +56,22 @@ function userQuery(query) {
   return { limit: boundedInteger(query.limit, 'limit', 20, 50), offset: boundedInteger(query.offset, 'offset', 0, 10000),
     role, status, mentor: mentor === null ? null : mentor === 'true', search };
 }
+function listQuery(query, allowedFilters = {}) {
+  const allowed = ['limit', 'offset', ...Object.keys(allowedFilters)];
+  if (!query || typeof query !== 'object' || Array.isArray(query) || Object.keys(query).some(key => !allowed.includes(key)) ||
+      Object.values(query).some(Array.isArray)) throw new PublicError('VALIDATION_ERROR', { query: 'Usa únicamente filtros permitidos.' });
+  const result = { limit: boundedInteger(query.limit, 'limit', 20, 100), offset: boundedInteger(query.offset, 'offset', 0, 10000) };
+  for (const [field, values] of Object.entries(allowedFilters)) {
+    if (query[field] === undefined) result[field] = null;
+    else if (values === 'uuid') result[field] = identifier(query[field], field);
+    else {
+      const normalized = String(query[field]).toUpperCase();
+      if (!values.includes(normalized)) throw new PublicError('VALIDATION_ERROR', { [field]: 'Selecciona un valor permitido.' });
+      result[field] = normalized;
+    }
+  }
+  return result;
+}
 
 export function createAdminService(repository, readPrivateFile) {
   if (!repository || !readPrivateFile) throw new Error('Admin dependencies required');
@@ -95,5 +111,10 @@ export function createAdminService(repository, readPrivateFile) {
     },
     users(query) { return repository.users(userQuery(query)); },
     user(userId) { return repository.user(identifier(userId, 'userId')); },
+    offers(query) { return repository.offers(listQuery(query, { status: ['ACTIVE', 'PAUSED'], mentorId: 'uuid' })); },
+    availability(query) { return repository.availability(listQuery(query, { mentorId: 'uuid' })); },
+    sessions(query) { return repository.sessions(listQuery(query, { status: ['UPCOMING', 'ACTIVE', 'AWAITING_VALIDATION', 'COMPLETED', 'CANCELLED'], userId: 'uuid' })); },
+    session(sessionId) { return repository.session(identifier(sessionId, 'sessionId')); },
+    credits(query) { return repository.credits(listQuery(query, { userId: 'uuid', reason: ['INITIAL_EMAIL_VERIFICATION', 'SESSION_HOLD', 'SESSION_EARNING', 'SESSION_REFUND'] })); },
   });
 }

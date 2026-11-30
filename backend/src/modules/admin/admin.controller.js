@@ -35,5 +35,20 @@ export function createAdminController(service) {
     async user(request, response) {
       response.set('Cache-Control', 'no-store').status(200).json({ user: await service.user(request.params.userId) });
     },
+    async offers(request, response) {
+      response.set('Cache-Control', 'no-store').status(200).json({ offers: await service.offers(request.query) });
+    },
+    async availability(request, response) {
+      response.set('Cache-Control', 'no-store').status(200).json({ availability: await service.availability(request.query) });
+    },
+    async sessions(request, response) {
+      response.set('Cache-Control', 'no-store').status(200).json({ sessions: await service.sessions(request.query) });
+    },
+    async session(request, response) {
+      response.set('Cache-Control', 'no-store').status(200).json({ session: await service.session(request.params.sessionId) });
+    },
+    async credits(request, response) {
+      response.set('Cache-Control', 'no-store').status(200).json({ transactions: await service.credits(request.query) });
+    },
   });
 }
