@@ -2,7 +2,7 @@
 
 ## Estado de la entrega
 
-El backend estudiantil está implementado y cubierto por pruebas automatizadas y validaciones reales sobre MySQL aislado. La base local `skillswap_ai_demo` conserva migraciones 001–008, catálogos y tres mentores ficticios aprobados para la sustentación. Esto no significa que las pantallas React estén integradas o validadas visualmente: esa comprobación debe realizarse posteriormente en `develop`.
+El backend estudiantil está implementado y cubierto por pruebas automatizadas y validaciones reales sobre MySQL aislado. La base local `skillswap_ai_demo` conserva migraciones 001–010 y catálogos; los tres mentores ficticios permanecen como historial, pero sus ofertas y horarios están desactivados y no son descubribles. Esto no significa que las pantallas React estén integradas o validadas visualmente: esa comprobación debe realizarse posteriormente en `develop`.
 
 Funcionalidades disponibles:
 
@@ -16,7 +16,7 @@ Funcionalidades disponibles:
 - disponibilidad, reservas, sesiones, cancelación, reembolso y valoraciones;
 - chatbot informativo con adaptadores sustituibles para Gemini y OpenAI.
 
-El ranking puede devolver `PARTIAL` cuando falte evidencia de nivel, disponibilidad o calidad. Los mentores demo tienen habilidades, nivel y disponibilidad, pero no se inventaron valoraciones: mientras no existan sesiones completadas y revisadas, el componente de calidad permanece sin evidencia.
+El ranking puede devolver `PARTIAL` cuando falte evidencia de nivel, disponibilidad o calidad. Con los mentores demo retirados, Explorar y Para ti devuelven resultados vacíos hasta que ADMIN apruebe mentores reales o se autorice una nueva demostración; React debe representar ese estado sin inventar perfiles.
 
 ## Arranque local con demo y Gemini
 
@@ -110,7 +110,7 @@ Las rutas de oferta, agenda e inicio/finalización de sesiones ya son servicios 
 3. Confirmar activación, concesión única de 40 créditos y login con cookie HttpOnly.
 4. Recargar la aplicación y recuperar usuario/CSRF mediante `/api/auth/me`.
 5. Completar perfil y onboarding; subir una fotografía y declarar intereses/habilidades.
-6. Recorrer Explorar y Para ti, comprobando que los tres mentores demo proceden de MySQL y que la calidad faltante se muestra como parcial.
+6. Recorrer Explorar y Para ti, comprobando el estado vacío actual; repetir el ranking parcial cuando existan mentores aprobados y ofertas activas autorizadas.
 7. Reservar una sesión, comprobar la retención, cancelar antes del inicio y verificar el reembolso único.
 8. Consultar dashboard, sesiones y movimientos de créditos antes y después de las operaciones.
 9. Ejecutar una conversación académica breve con el chatbot, sin datos privados, y comprobar errores de cuota/indisponibilidad sin reintentos automáticos.

@@ -7,7 +7,7 @@
 - Runtime Express y DML: `skillswap_demo_app@127.0.0.1` sobre `skillswap_ai_demo`.
 - Migraciones: `skillswap_demo_migrator@127.0.0.1` sobre `skillswap_ai_demo`.
 
-El backend rechaza cualquier combinación diferente. El migrador conserva la lista cerrada de tres esquemas, rechaza privilegios globales/excesivos y exige para demo los checksums previamente validados de 001–008.
+El backend rechaza cualquier combinación diferente. El migrador conserva la lista cerrada de tres esquemas, rechaza privilegios globales/excesivos y exige para demo los checksums previamente validados de 001–010.
 
 ## Configuración privada
 
@@ -17,7 +17,7 @@ Las claves HMAC de login, CSRF y recuperación deben generarse como valores hexa
 
 ## Secuencia controlada aplicada
 
-Las migraciones 001–008 fueron aplicadas con el migrador oficial y quedaron registradas con checksum independiente. El esquema conserva 14 carreras, 84 asociaciones carrera/ciclo, tres habilidades y tres niveles `DEMO_ONLY`, además de los tres mentores persistentes. Una ejecución posterior del preflight no repitió DDL.
+Las migraciones 001–010 fueron aplicadas con el migrador oficial y quedaron registradas con checksum independiente. El esquema conserva 14 carreras, 84 asociaciones carrera/ciclo, tres habilidades y tres niveles `DEMO_ONLY`, además de los tres perfiles sintéticos como historial. Sus ofertas están `PAUSED` y sus horarios inactivos, por lo que no aparecen en descubrimiento ni pueden recibir reservas. Una ejecución posterior del migrador no repitió DDL.
 
 El procedimiento reproducible para comprobar o volver a preparar un esquema demo autorizado es:
 
