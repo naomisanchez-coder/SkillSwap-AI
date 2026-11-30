@@ -1,3 +1,5 @@
+import { createAiDiagnostics } from './modules/student/ai.diagnostics.js';
+import { createConfiguredAiService } from './modules/student/ai.factory.js';
 import { createServer } from 'node:http';
 import { loadEnv } from './config/env.js';
 import { createDatabase } from './config/db.js';
@@ -26,19 +28,14 @@ import { createPasswordRecoveryService } from './modules/auth/password-recovery.
 import { createStudentRepository } from './modules/student/student.repository.js';
 import { createStudentService } from './modules/student/student.service.js';
 import { readPrivateStorageConfig } from './config/storage.js';
-import { createLocalPrivateStorage } from './adapters/private-storage.js';
+import { createLocalPrivateStorage, createLayeredPrivateStorage } from './adapters/private-storage.js';
 import { createMentorRepository } from './modules/student/mentor.repository.js';
 import { createMentorService } from './modules/student/mentor.service.js';
 import { createExploreRepository } from './modules/student/explore.repository.js';
 import { createExploreService } from './modules/student/explore.service.js';
 import { createBookingRepository } from './modules/student/booking.repository.js';
 import { createBookingService } from './modules/student/booking.service.js';
-import { readAiConfig } from './config/ai.js';
-import { createOpenAiResponsesClient } from './adapters/openai-responses.js';
-import { createGeminiGenerateContentClient } from './adapters/gemini-generate-content.js';
 import { createAiRepository } from './modules/student/ai.repository.js';
-import { createAiLimiter } from './modules/student/ai.limiter.js';
-import { createAiService } from './modules/student/ai.service.js';
 import { createPrivateFileReader } from './modules/student/private-file-reader.js';
 import { createAdminRepository } from './modules/admin/admin.repository.js';
 import { createAdminService } from './modules/admin/admin.service.js';
@@ -125,8 +122,10 @@ try {
   }
   studentService = createStudentService(createStudentRepository(database));
   const storageConfig = readPrivateStorageConfig(process.env);
-  const privateStorage = storageConfig ? createLocalPrivateStorage(storageConfig) : null;
-  if (privateStorage) mentorService = createMentorService(createMentorRepository(database),
+  const privateStorage = storageConfig ? (storageConfig.readOnlyRoot ? createLayeredPrivateStorage(storageConfig) : createLocalPrivateStorage(storageConfig)) : null;
+  const [detailsMigration] = await database.execute(
+    "SELECT 1 present FROM schema_migrations WHERE version='009_mentor_application_details' LIMIT 1", []);
+  if (privateStorage) mentorService = createMentorService(createMentorRepository(database, { detailsAvailable: detailsMigration.length === 1 }),
     privateStorage, {
       onCleanupFailure(event) { console.warn(`private_storage: ${event}`); },
     });
@@ -139,12 +138,11 @@ try {
   if (bookingMigration.length === 1) bookingService = createBookingService(createBookingRepository(database));
   if (privateStorage && levelMigration.length === 1) adminService = createAdminService(
     createAdminRepository(database), createPrivateFileReader(privateStorage));
-  const ai = readAiConfig(process.env);
-  if (ai) aiService = createAiService({ repository: createAiRepository(database),
-    client: ai.provider === 'gemini' ? createGeminiGenerateContentClient(ai, {
-      onDiagnostic(event) { console.info(JSON.stringify({ event: 'ai_provider', ...event })); },
-    }) : createOpenAiResponsesClient(ai),
-    limiter: createAiLimiter(ai.rateLimit) });
+  const aiDiagnostics = createAiDiagnostics(process.env);
+  aiService = createConfiguredAiService(process.env, {
+    repository: createAiRepository(database),
+    onDiagnostic: aiDiagnostics.record,
+  });
   server = createServer(createApp({ database, origins: config.origins, emailService, verificationService,
     loginService, sessionService, cookie, recoveryService, studentService, mentorService, exploreService,
     bookingService, aiService, adminService, trustProxyHops }));
@@ -153,6 +151,7 @@ try {
     void shutdown(1);
   });
   server.listen(config.port, config.host, () => {
+    if (aiService) aiDiagnostics.start();
     console.info(`skillswap-api listening on port ${config.port}`);
     if (!config.db.password) console.warn('Configure DB_PASSWORD locally to enable database checks');
   });
