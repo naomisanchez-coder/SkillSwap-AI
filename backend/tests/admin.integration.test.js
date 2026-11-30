@@ -155,6 +155,8 @@ test('real isolated ADMIN flow approves three synthetic mentors, audits levels a
     const dashboard = await adminService.dashboard();
     assert.ok(dashboard.users.enabledMentors >= 3);
     assert.ok(dashboard.mentorApplications.approved >= 3);
+    assert.deepEqual(dashboard.sessions,
+      { upcoming: 0, active: 0, awaiting_validation: 0, completed: 0, cancelled: 0 });
     assert.equal(dashboard.incidents.available, false);
     const approved = await adminService.pending({ status: 'approved', limit: '10' });
     assert.equal(approved.filter(item => applications.some(candidate => candidate.id === item.id)).length, 3);

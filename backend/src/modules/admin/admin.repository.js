@@ -39,12 +39,13 @@ export function createAdminRepository(database) {
         COALESCE(SUM(CASE WHEN reason='SESSION_EARNING' THEN amount ELSE 0 END),0) mentor_earnings,
         COALESCE(SUM(CASE WHEN reason='SESSION_REFUND' THEN amount ELSE 0 END),0) refunds
         FROM credit_transactions`, []);
-      const byStatus = rows => Object.fromEntries(rows.map(row => [row.status.toLowerCase(), Number(row.count)]));
+      const byStatus = (rows, states) => ({ ...Object.fromEntries(states.map(state => [state.toLowerCase(), 0])),
+        ...Object.fromEntries(rows.map(row => [row.status.toLowerCase(), Number(row.count)])) });
       return { users: { students: Number(users.students), activeStudents: Number(users.active_students),
         administrators: Number(users.administrators), enabledMentors: Number(mentors.enabled) },
-      mentorApplications: byStatus(applications), catalog: { activeSkills: Number(catalog.active_skills),
+      mentorApplications: byStatus(applications, ['PENDING', 'APPROVED', 'REJECTED']), catalog: { activeSkills: Number(catalog.active_skills),
         activeOffers: Number(catalog.active_offers), pausedOffers: Number(catalog.paused_offers) },
-      sessions: byStatus(sessions), credits: { movements: Number(credits.movements),
+      sessions: byStatus(sessions, ['UPCOMING', 'ACTIVE', 'AWAITING_VALIDATION', 'COMPLETED', 'CANCELLED']), credits: { movements: Number(credits.movements),
         initialGrants: Number(credits.initial_grants), mentorEarnings: Number(credits.mentor_earnings),
         refunds: Number(credits.refunds) }, incidents: { available: false } };
     },
