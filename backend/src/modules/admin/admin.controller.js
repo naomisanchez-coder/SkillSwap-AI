@@ -29,5 +29,11 @@ export function createAdminController(service) {
       response.set('Cache-Control', 'no-store').status(200).json({ assignment: await service.assignLevel(
         request.auth.user.id, request.params.offerId, request.body) });
     },
+    async users(request, response) {
+      response.set('Cache-Control', 'no-store').status(200).json({ users: await service.users(request.query) });
+    },
+    async user(request, response) {
+      response.set('Cache-Control', 'no-store').status(200).json({ user: await service.user(request.params.userId) });
+    },
   });
 }

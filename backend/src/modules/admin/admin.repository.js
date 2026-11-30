@@ -146,5 +146,53 @@ export function createAdminRepository(database) {
           assignedBy: adminId, assignedAt: timestamp(stored.assigned_at) };
       });
     },
+    async users(filters) {
+      const where = [], values = [];
+      if (filters.role) { where.push('u.role=?'); values.push(filters.role); }
+      if (filters.status) { where.push('u.status=?'); values.push(filters.status); }
+      if (filters.mentor !== null) where.push(`${filters.mentor ? '' : 'NOT '}EXISTS(SELECT 1 FROM mentor_applications ma WHERE ma.user_id=u.id AND ma.status='APPROVED')`);
+      if (filters.search) { const pattern = `%${filters.search.replace(/[\\%_]/g, '\\$&')}%`;
+        where.push('(u.first_name LIKE ? OR u.last_name LIKE ? OR u.email LIKE ?)'); values.push(pattern, pattern, pattern); }
+      values.push(filters.limit, filters.offset);
+      const [rows] = await database.execute(`SELECT u.id,u.first_name,u.last_name,u.email,u.role,u.status,
+        u.email_verified_at,u.created_at,c.code career_code,c.name career,p.cycle,
+        EXISTS(SELECT 1 FROM mentor_applications ma WHERE ma.user_id=u.id AND ma.status='APPROVED') mentor_enabled,
+        (SELECT COUNT(*) FROM mentor_offers mo WHERE mo.mentor_user_id=u.id AND mo.status='ACTIVE') active_offers
+        FROM users u LEFT JOIN student_profiles p ON p.user_id=u.id LEFT JOIN careers c ON c.id=p.career_id
+        ${where.length ? `WHERE ${where.join(' AND ')}` : ''}
+        ORDER BY u.created_at DESC,u.id DESC LIMIT ? OFFSET ?`, values);
+      return rows.map(row => ({ id: row.id, firstName: row.first_name, lastName: row.last_name, email: row.email,
+        role: row.role.toLowerCase(), status: row.status, emailVerified: Boolean(row.email_verified_at),
+        career: row.career ? { code: row.career_code, name: row.career } : null,
+        cycle: row.cycle === null ? null : Number(row.cycle), mentorEnabled: Boolean(row.mentor_enabled),
+        activeOffers: Number(row.active_offers), createdAt: timestamp(row.created_at) }));
+    },
+    async user(userId) {
+      const [rows] = await database.execute(`SELECT u.id,u.first_name,u.last_name,u.email,u.role,u.status,u.email_verified_at,
+        u.created_at,c.code career_code,c.name career,p.cycle,p.onboarding_complete,d.bio
+        FROM users u LEFT JOIN student_profiles p ON p.user_id=u.id LEFT JOIN careers c ON c.id=p.career_id
+        LEFT JOIN student_profile_details d ON d.user_id=u.id WHERE u.id=?`, [userId]);
+      if (rows.length !== 1) throw new PublicError('FORBIDDEN');
+      const [skills] = await database.execute(`SELECT s.id,s.code,s.name,ss.intent FROM student_skills ss
+        JOIN skill_catalog s ON s.id=ss.skill_id WHERE ss.user_id=? ORDER BY s.name,ss.intent`, [userId]);
+      const [applications] = await database.execute(`SELECT ma.id,ma.status,ma.skill_id,s.code,s.name,
+        ma.submitted_at,ma.decided_at FROM mentor_applications ma JOIN skill_catalog s ON s.id=ma.skill_id
+        WHERE ma.user_id=? ORDER BY ma.submitted_at DESC,ma.id DESC`, [userId]);
+      const [[activity]] = await database.execute(`SELECT
+        (SELECT COUNT(*) FROM mentoring_sessions WHERE student_user_id=?) student_sessions,
+        (SELECT COUNT(*) FROM mentoring_sessions WHERE mentor_user_id=?) mentor_sessions,
+        (SELECT COUNT(*) FROM mentor_offers WHERE mentor_user_id=? AND status='ACTIVE') active_offers`, [userId, userId, userId]);
+      const row = rows[0];
+      return { id: row.id, firstName: row.first_name, lastName: row.last_name, email: row.email,
+        role: row.role.toLowerCase(), status: row.status, emailVerified: Boolean(row.email_verified_at),
+        career: row.career ? { code: row.career_code, name: row.career } : null,
+        cycle: row.cycle === null ? null : Number(row.cycle), onboardingComplete: row.onboarding_complete === null ? null : Boolean(row.onboarding_complete),
+        bio: row.bio ?? null, createdAt: timestamp(row.created_at), skills: skills.map(item => ({ id: item.id,
+          code: item.code, name: item.name, intent: item.intent })), applications: applications.map(item => ({
+          id: item.id, status: item.status, skill: { id: item.skill_id, code: item.code, name: item.name },
+          submittedAt: timestamp(item.submitted_at), decidedAt: item.decided_at ? timestamp(item.decided_at) : null })),
+        activity: { studentSessions: Number(activity.student_sessions), mentorSessions: Number(activity.mentor_sessions),
+          activeOffers: Number(activity.active_offers) } };
+    },
   });
 }

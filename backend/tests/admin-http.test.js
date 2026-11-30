@@ -11,6 +11,7 @@ async function withApp(role, work) {
   const adminService = { async pending(query) { calls.push(['pending', query]); return []; },
     async application(id) { calls.push(['application', id]); return { id, status: 'PENDING' }; },
     async applicationEvents(id, query) { calls.push(['events', id, query]); return []; },
+    async users(query) { calls.push(['users', query]); return []; }, async user(id) { calls.push(['user', id]); return { id }; },
     async dashboard() { calls.push(['dashboard']); return { users: { students: 0 }, incidents: { available: false } }; },
     async document(id, type) { calls.push(['document', id, type]); return { buffer: Buffer.from('PDF'), mediaType: 'application/pdf' }; },
     async decide(id, applicationId, body) { calls.push(['decide', id, applicationId, body]); return { id: applicationId }; },
@@ -35,6 +36,8 @@ test('ADMIN routes reject anonymous and STUDENT sessions while private documents
     const id = '123e4567-e89b-12d3-a456-426614174000';
     assert.equal((await fetch(`${base}/api/admin/mentor-applications/${id}`, { headers: headers() })).status, 200);
     assert.equal((await fetch(`${base}/api/admin/mentor-applications/${id}/events?limit=10`, { headers: headers() })).status, 200);
+    assert.equal((await fetch(`${base}/api/admin/users?role=student&mentor=true`, { headers: headers() })).status, 200);
+    assert.equal((await fetch(`${base}/api/admin/users/${id}`, { headers: headers() })).status, 200);
     const document = await fetch(`${base}/api/admin/mentor-applications/123e4567-e89b-12d3-a456-426614174000/documents/certificate`,
       { headers: headers() });
     assert.equal(document.status, 200);

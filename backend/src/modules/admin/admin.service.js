@@ -41,6 +41,21 @@ function applicationQuery(query) {
   return { limit: boundedInteger(query.limit, 'limit', 20, 50), offset: boundedInteger(query.offset, 'offset', 0, 10000),
     status, skillId: query.skillId === undefined ? null : identifier(query.skillId, 'skillId'), search };
 }
+function userQuery(query) {
+  const allowed = ['limit', 'offset', 'role', 'status', 'mentor', 'search'];
+  if (!query || typeof query !== 'object' || Array.isArray(query) || Object.keys(query).some(key => !allowed.includes(key)) ||
+      Object.values(query).some(Array.isArray)) throw new PublicError('VALIDATION_ERROR', { query: 'Usa únicamente filtros permitidos.' });
+  const role = query.role === undefined ? null : String(query.role).toUpperCase();
+  const status = query.status === undefined ? null : String(query.status).toUpperCase();
+  if (role && !['STUDENT', 'ADMIN'].includes(role)) throw new PublicError('VALIDATION_ERROR', { role: 'Selecciona un rol válido.' });
+  if (status && !['PENDING_VERIFICATION', 'ACTIVE', 'DISABLED'].includes(status)) throw new PublicError('VALIDATION_ERROR', { status: 'Selecciona un estado válido.' });
+  const mentor = query.mentor === undefined ? null : String(query.mentor).toLowerCase();
+  if (mentor && !['true', 'false'].includes(mentor)) throw new PublicError('VALIDATION_ERROR', { mentor: 'Usa true o false.' });
+  const search = query.search === undefined ? null : String(query.search).trim();
+  if (search !== null && (search.length < 2 || search.length > 80 || /[\u0000-\u001f\u007f]/.test(search))) throw new PublicError('VALIDATION_ERROR', { search: 'Busca entre 2 y 80 caracteres.' });
+  return { limit: boundedInteger(query.limit, 'limit', 20, 50), offset: boundedInteger(query.offset, 'offset', 0, 10000),
+    role, status, mentor: mentor === null ? null : mentor === 'true', search };
+}
 
 export function createAdminService(repository, readPrivateFile) {
   if (!repository || !readPrivateFile) throw new Error('Admin dependencies required');
@@ -78,5 +93,7 @@ export function createAdminService(repository, readPrivateFile) {
       }
       return repository.assignLevel(adminId, identifier(offerId, 'offerId'), body.levelCode);
     },
+    users(query) { return repository.users(userQuery(query)); },
+    user(userId) { return repository.user(identifier(userId, 'userId')); },
   });
 }
