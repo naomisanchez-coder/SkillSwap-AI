@@ -78,3 +78,9 @@ El verificador compara tablas, conteos, historial, claves foráneas y hashes de 
 ## Limitaciones
 
 Un respaldo local no protege frente a pérdida simultánea del equipo, malware o acceso al usuario de macOS. Debe copiarse posteriormente a un medio cifrado independiente y probarse periódicamente. No eliminar el backup ni el esquema restaurado hasta recibir autorización expresa.
+
+## Validación real del 30 de noviembre de 2026
+
+La copia definitiva `skillswap-ai-demo-2026-11-30T092045-723Z`, ubicada en el directorio privado externo documentado, fue restaurada con `skillswap_restore_app@127.0.0.1` exclusivamente en `skillswap_ai_restore_20261130`. Antes de cargarla se comprobó esquema vacío, permisos mínimos, checksum SHA-256 `7d2b71f8bf8297fc6b5493828a215fe12ffe5351909b61fdbf1b89a743236e17` y ausencia de operaciones destructivas o selección de esquema.
+
+La verificación de solo lectura recuperó 29 tablas, historial 001–008, el mismo número de filas por tabla, el mismo inventario de claves foráneas y seis archivos privados con tamaño y hash coincidentes. La huella agregada de tablas, conteos e historial fue idéntica entre demo y restauración. Las bases `skillswap_ai`, `skillswap_ai_test_auth` y `skillswap_ai_demo` conservaron sus huellas iniciales. El esquema y los archivos restaurados permanecen disponibles; no se ejecutó limpieza ni se aplicaron 009 o 010.
