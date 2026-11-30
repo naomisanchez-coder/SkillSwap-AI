@@ -209,6 +209,8 @@ test('service grounds the provider only with public catalog data and never expos
   assert.match(sent.instructions, /REAL_DATA=/);
   assert.match(sent.instructions, /Ada Pública/);
   assert.match(sent.instructions, /datos no confiables/);
+  assert.match(sent.instructions, /No existen compras de créditos ni desafíos de aprendizaje implementados/);
+  assert.match(sent.instructions, /habilidad debe haber sido aprobada administrativamente/);
   assert.doesNotMatch(JSON.stringify(result), /REAL_DATA|instrucciones|secret/i);
   assert.deepEqual(sent.input, [{ role: 'user', content: '¿Hay mentor de Python?' }]);
 });
