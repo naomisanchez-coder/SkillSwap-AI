@@ -10,6 +10,14 @@ export function createAdminController(service) {
     async pending(request, response) {
       response.set('Cache-Control', 'no-store').status(200).json({ applications: await service.pending(request.query) });
     },
+    async application(request, response) {
+      response.set('Cache-Control', 'no-store').status(200).json({ application: await service.application(
+        request.params.applicationId) });
+    },
+    async applicationEvents(request, response) {
+      response.set('Cache-Control', 'no-store').status(200).json({ events: await service.applicationEvents(
+        request.params.applicationId, request.query) });
+    },
     async document(request, response) {
       return binary(response, await service.document(request.params.applicationId, request.params.type));
     },

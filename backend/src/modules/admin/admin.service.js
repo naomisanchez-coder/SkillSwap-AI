@@ -20,19 +20,42 @@ function reason(value) {
   }
   return value.trim();
 }
+function boundedInteger(value, field, fallback, maximum = 1000) {
+  if (value === undefined) return fallback;
+  if (Array.isArray(value) || !/^\d+$/.test(String(value))) throw new PublicError('VALIDATION_ERROR', { [field]: 'Usa un entero válido.' });
+  const number = Number(value);
+  if (!Number.isSafeInteger(number) || number < (field === 'limit' ? 1 : 0) || number > maximum) {
+    throw new PublicError('VALIDATION_ERROR', { [field]: 'El valor está fuera del rango permitido.' });
+  }
+  return number;
+}
+
+function applicationQuery(query) {
+  const allowed = ['limit', 'offset', 'status', 'skillId', 'search'];
+  if (!query || typeof query !== 'object' || Array.isArray(query) || Object.keys(query).some(key => !allowed.includes(key)) ||
+      Object.values(query).some(Array.isArray)) throw new PublicError('VALIDATION_ERROR', { query: 'Usa únicamente filtros permitidos.' });
+  const status = query.status === undefined ? null : String(query.status).toUpperCase();
+  if (status && !['PENDING', 'APPROVED', 'REJECTED'].includes(status)) throw new PublicError('VALIDATION_ERROR', { status: 'Selecciona un estado válido.' });
+  const search = query.search === undefined ? null : String(query.search).trim();
+  if (search !== null && (search.length < 2 || search.length > 80 || /[\u0000-\u001f\u007f]/.test(search))) throw new PublicError('VALIDATION_ERROR', { search: 'Busca entre 2 y 80 caracteres.' });
+  return { limit: boundedInteger(query.limit, 'limit', 20, 50), offset: boundedInteger(query.offset, 'offset', 0, 10000),
+    status, skillId: query.skillId === undefined ? null : identifier(query.skillId, 'skillId'), search };
+}
 
 export function createAdminService(repository, readPrivateFile) {
   if (!repository || !readPrivateFile) throw new Error('Admin dependencies required');
   return Object.freeze({
     dashboard() { return repository.dashboard(); },
     pending(query) {
-      if (!query || typeof query !== 'object' || Array.isArray(query) || Object.keys(query).some(key => key !== 'limit') ||
-          Array.isArray(query.limit)) throw new PublicError('VALIDATION_ERROR', { query: 'Usa únicamente limit.' });
-      const limit = query.limit === undefined ? 20 : Number(query.limit);
-      if (!Number.isInteger(limit) || limit < 1 || limit > 50 || String(limit) !== String(query.limit ?? limit)) {
-        throw new PublicError('VALIDATION_ERROR', { limit: 'Selecciona entre 1 y 50 solicitudes.' });
+      return repository.applications(applicationQuery(query));
+    },
+    application(applicationId) { return repository.application(identifier(applicationId, 'applicationId')); },
+    applicationEvents(applicationId, query) {
+      if (!query || typeof query !== 'object' || Array.isArray(query) || Object.keys(query).some(key => key !== 'limit')) {
+        throw new PublicError('VALIDATION_ERROR', { query: 'Usa únicamente limit.' });
       }
-      return repository.pending(limit);
+      return repository.applicationEvents(identifier(applicationId, 'applicationId'),
+        boundedInteger(query.limit, 'limit', 50, 100));
     },
     document(applicationId, type) {
       const normalized = type === 'certificate' ? 'CERTIFICATE' : type === 'portfolio' ? 'PORTFOLIO' : null;

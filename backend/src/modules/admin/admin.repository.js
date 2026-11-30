@@ -10,7 +10,10 @@ function application(row) {
     career: row.career, cycle: Number(row.cycle) }, skill: { id: row.skill_id, code: row.code, name: row.skill_name },
   status: row.status, submittedAt: timestamp(row.submitted_at), documents: {
     certificate: Boolean(row.has_certificate), portfolio: Boolean(row.has_portfolio),
-  }, portfolioUrlAvailable: Boolean(row.portfolio_url) };
+  }, portfolioUrlAvailable: Boolean(row.portfolio_url), declaredLevel: row.declared_level ?? null,
+  experience: row.experience ?? null, topics: row.topics ?? null,
+  decidedAt: row.decided_at ? timestamp(row.decided_at) : null,
+  decision: row.decided_by ? { administratorId: row.decided_by, reason: row.decision_notes ?? null } : null };
 }
 
 export function createAdminRepository(database) {
@@ -45,18 +48,47 @@ export function createAdminRepository(database) {
         initialGrants: Number(credits.initial_grants), mentorEarnings: Number(credits.mentor_earnings),
         refunds: Number(credits.refunds) }, incidents: { available: false } };
     },
-    async pending(limit) {
+    async applications(filters) {
+      const where = [], values = [];
+      if (filters.status) { where.push('ma.status=?'); values.push(filters.status); }
+      if (filters.skillId) { where.push('ma.skill_id=?'); values.push(filters.skillId); }
+      if (filters.search) { where.push('(u.first_name LIKE ? OR u.last_name LIKE ? OR s.name LIKE ?)');
+        const pattern = `%${filters.search.replace(/[\\%_]/g, '\\$&')}%`; values.push(pattern, pattern, pattern); }
+      values.push(filters.limit, filters.offset);
       const [rows] = await database.execute(`SELECT ma.id,ma.user_id,ma.skill_id,ma.status,ma.submitted_at,
-        ma.portfolio_url,u.first_name,u.last_name,c.name career,p.cycle,s.code,s.name skill_name,
+        ma.portfolio_url,ma.decided_at,ma.decided_by,ma.decision_notes,u.first_name,u.last_name,c.name career,p.cycle,
+        s.code,s.name skill_name,md.declared_level,md.experience,md.topics,
         EXISTS (SELECT 1 FROM mentor_application_documents d WHERE d.application_id=ma.id
           AND d.document_type='CERTIFICATE') has_certificate,
         EXISTS (SELECT 1 FROM mentor_application_documents d WHERE d.application_id=ma.id
           AND d.document_type='PORTFOLIO') has_portfolio
         FROM mentor_applications ma JOIN users u ON u.id=ma.user_id
         JOIN student_profiles p ON p.user_id=ma.user_id JOIN careers c ON c.id=p.career_id
-        JOIN skill_catalog s ON s.id=ma.skill_id
-        WHERE ma.status='PENDING' ORDER BY ma.submitted_at,ma.id LIMIT ?`, [limit]);
+        JOIN skill_catalog s ON s.id=ma.skill_id LEFT JOIN mentor_application_details md ON md.application_id=ma.id
+        ${where.length ? `WHERE ${where.join(' AND ')}` : ''}
+        ORDER BY ma.submitted_at DESC,ma.id DESC LIMIT ? OFFSET ?`, values);
       return rows.map(application);
+    },
+    async application(applicationId) {
+      const [found] = await database.execute(`SELECT ma.id,ma.user_id,ma.skill_id,ma.status,ma.submitted_at,
+          ma.portfolio_url,ma.decided_at,ma.decided_by,ma.decision_notes,u.first_name,u.last_name,c.name career,p.cycle,
+          s.code,s.name skill_name,md.declared_level,md.experience,md.topics,
+          EXISTS (SELECT 1 FROM mentor_application_documents d WHERE d.application_id=ma.id AND d.document_type='CERTIFICATE') has_certificate,
+          EXISTS (SELECT 1 FROM mentor_application_documents d WHERE d.application_id=ma.id AND d.document_type='PORTFOLIO') has_portfolio
+          FROM mentor_applications ma JOIN users u ON u.id=ma.user_id JOIN student_profiles p ON p.user_id=ma.user_id
+          JOIN careers c ON c.id=p.career_id JOIN skill_catalog s ON s.id=ma.skill_id
+          LEFT JOIN mentor_application_details md ON md.application_id=ma.id WHERE ma.id=?`, [applicationId]);
+      if (found.length !== 1) throw new PublicError('FORBIDDEN');
+      return application(found[0]);
+    },
+    async applicationEvents(applicationId, limit) {
+      const [exists] = await database.execute('SELECT id FROM mentor_applications WHERE id=?', [applicationId]);
+      if (exists.length !== 1) throw new PublicError('FORBIDDEN');
+      const [rows] = await database.execute(`SELECT id,actor_user_id,event_type,from_status,to_status,notes,created_at
+        FROM mentor_application_events WHERE application_id=? ORDER BY created_at DESC,id DESC LIMIT ?`, [applicationId, limit]);
+      return rows.map(row => ({ id: row.id, actorId: row.actor_user_id, type: row.event_type,
+        fromStatus: row.from_status ?? null, toStatus: row.to_status ?? null, reason: row.notes ?? null,
+        occurredAt: timestamp(row.created_at) }));
     },
     async document(applicationId, type) {
       const [rows] = await database.execute(`SELECT pf.storage_key,pf.media_type,pf.size_bytes,pf.sha256

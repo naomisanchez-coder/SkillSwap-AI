@@ -26,6 +26,8 @@ export function createAdminRouter({ origins, sessionService, adminService, cooki
     ? next() : next(new PublicError('UNSUPPORTED_MEDIA_TYPE'));
   router.get('/dashboard', controller?.dashboard ?? (() => {}));
   router.get('/mentor-applications', controller?.pending ?? (() => {}));
+  router.get('/mentor-applications/:applicationId', controller?.application ?? (() => {}));
+  router.get('/mentor-applications/:applicationId/events', controller?.applicationEvents ?? (() => {}));
   router.get('/mentor-applications/:applicationId/documents/:type', controller?.document ?? (() => {}));
   router.post('/mentor-applications/:applicationId/decision', mutation, json, controller?.decide ?? (() => {}));
   router.put('/mentor-offers/:offerId/level', mutation, json, controller?.assignLevel ?? (() => {}));

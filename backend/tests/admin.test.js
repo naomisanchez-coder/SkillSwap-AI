@@ -9,21 +9,27 @@ const offer = '323e4567-e89b-12d3-a456-426614174000';
 test('admin service validates exact decisions, levels, pagination and private document types', async () => {
   const calls = [];
   const service = createAdminService({ async dashboard() { calls.push(['dashboard']); return { users: { students: 0 } }; },
-    async pending(limit) { calls.push(['pending', limit]); return []; },
+    async applications(query) { calls.push(['applications', query]); return []; },
+    async application(id) { calls.push(['application', id]); return { id }; },
+    async applicationEvents(id, limit) { calls.push(['events', id, limit]); return []; },
     async document(id, type) { calls.push(['document', id, type]); return { storage_key: 'x' }; },
     async decide(...args) { calls.push(['decide', ...args]); return {}; },
     async assignLevel(...args) { calls.push(['level', ...args]); return {}; } }, async value => value);
   assert.deepEqual(await service.dashboard(), { users: { students: 0 } });
   await service.pending({ limit: '5' });
+  await service.application(application);
+  await service.applicationEvents(application, { limit: '10' });
   await service.document(application, 'certificate');
   await service.decide(admin, application, { decision: 'approved', reason: ' Evidencia válida. ' });
   await service.assignLevel(admin, offer, { levelCode: 'demo-advanced' });
   assert.deepEqual(calls[0], ['dashboard']);
-  assert.deepEqual(calls[1], ['pending', 5]);
-  assert.deepEqual(calls[2], ['document', application, 'CERTIFICATE']);
-  assert.deepEqual(calls[3].slice(0, 5), ['decide', admin, application, 'APPROVED', 'Evidencia válida.']);
-  assert.deepEqual(calls[4], ['level', admin, offer, 'demo-advanced']);
-  for (const work of [() => service.pending({ offset: '1' }),
+  assert.deepEqual(calls[1], ['applications', { limit: 5, offset: 0, status: null, skillId: null, search: null }]);
+  assert.deepEqual(calls[2], ['application', application]);
+  assert.deepEqual(calls[3], ['events', application, 10]);
+  assert.deepEqual(calls[4], ['document', application, 'CERTIFICATE']);
+  assert.deepEqual(calls[5].slice(0, 5), ['decide', admin, application, 'APPROVED', 'Evidencia válida.']);
+  assert.deepEqual(calls[6], ['level', admin, offer, 'demo-advanced']);
+  for (const work of [() => service.pending({ unknown: '1' }),
     () => service.document(application, 'notes'),
     () => service.decide(admin, application, { decision: 'PENDING', reason: 'No' }),
     () => service.assignLevel(admin, offer, { levelCode: '../private' })]) {
