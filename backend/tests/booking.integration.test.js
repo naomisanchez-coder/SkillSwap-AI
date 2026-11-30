@@ -75,7 +75,7 @@ test('real isolated booking is concurrent-safe and settles held credits exactly 
   const sessionRepository = createSessionRepository(database, sessionPolicy);
   const sessionService = createSessionService(sessionRepository, protection);
   const studentService = createStudentService(createStudentRepository(database));
-  const bookingService = createBookingService(createBookingRepository(database));
+  const bookingService = createBookingService(createBookingRepository(database, { levelsAvailable: true }));
   const sessions = { student: protection.issue(), mentor: protection.issue() };
   const start = futureLimaMorning();
   const at = hours => new Date(start.getTime() + hours * 60 * 60 * 1000).toISOString();
@@ -121,6 +121,19 @@ test('real isolated booking is concurrent-safe and settles held credits exactly 
       method, headers: headers(session), body: JSON.stringify(body),
     });
     const auth = session => ({ Cookie: `${sessionPolicy.cookieName}=${session.token}` });
+
+    const emptyMentorDashboard = await fetch(`${started.base}/api/student/mentor/dashboard`,
+      { headers: auth(sessions.student) });
+    assert.equal(emptyMentorDashboard.status, 200);
+    const emptyDashboard = (await emptyMentorDashboard.json()).dashboard;
+    assert.equal(emptyDashboard.mentor.enabled, false);
+    assert.deepEqual({ skills: emptyDashboard.mentor.approvedSkills, offers: emptyDashboard.offers,
+      ratings: emptyDashboard.ratings }, { skills: [], offers: [],
+      ratings: { average: null, count: 0, recent: [] } });
+    assert.equal((await mutate(`/api/student/mentor/offers/${ids.skill}`, sessions.student,
+      { active: true }, 'PUT')).status, 403);
+    assert.equal((await mutate('/api/student/mentor/availability', sessions.student,
+      { slots: [{ weekday: 1, start: '09:00', end: '10:00' }] }, 'PUT')).status, 403);
 
     const offerResponse = await mutate(`/api/student/mentor/offers/${ids.skill}`, sessions.mentor,
       { active: true }, 'PUT');
@@ -227,6 +240,20 @@ test('real isolated booking is concurrent-safe and settles held credits exactly 
       { rating: 5, comment: 'Sesión aislada' });
     assert.deepEqual(dashboard.dashboard.progress,
       { completedSessions: 1, completedMinutes: 30, reviewedSessions: 1 });
+
+    const mentorDashboardResponse = await fetch(`${started.base}/api/student/mentor/dashboard`,
+      { headers: auth(sessions.mentor) });
+    assert.equal(mentorDashboardResponse.status, 200);
+    const mentorDashboard = (await mentorDashboardResponse.json()).dashboard;
+    assert.equal(mentorDashboard.mentor.enabled, true);
+    assert.deepEqual(mentorDashboard.mentor.approvedSkills.map(skill => skill.id), [ids.skill]);
+    assert.equal(mentorDashboard.offers.length, 1);
+    assert.equal(mentorDashboard.sessions.completed.length, 1);
+    assert.equal(mentorDashboard.sessions.cancelled.length, 1);
+    assert.deepEqual(mentorDashboard.credits,
+      { total: 5, held: 0, available: 5, earned: 5, pendingSettlement: 0 });
+    assert.deepEqual({ average: mentorDashboard.ratings.average, count: mentorDashboard.ratings.count },
+      { average: 5, count: 1 });
 
     const [[counts]] = await database.execute(`SELECT
       (SELECT COUNT(*) FROM mentoring_sessions WHERE student_user_id=?) sessions,

@@ -10,10 +10,23 @@ const sessionId = '423e4567-e89b-42d3-a456-426614174000';
 
 function repository(overrides = {}) {
   return { async createBooking(id, value) { return { id, value }; }, async offers() { return []; },
+    async mentorDashboard() { return { mentor: { enabled: false }, offers: [], sessions: {} }; },
     async setOffer() {}, async availability() {}, async replaceAvailability() {}, async publicAvailability() {},
     async sessions() { return []; }, async session() {}, async setMeeting() {}, async start() {},
     async performed() {}, async validate() {}, async cancel() {}, async review() {}, async credits() {}, ...overrides };
 }
+
+test('mentor dashboard delegates the authenticated identity and preserves empty states', async () => {
+  let owner;
+  const empty = { mentor: { enabled: false, approvedSkills: [] }, offers: [],
+    availability: { timezone: 'America/Lima', slots: [] },
+    sessions: { upcoming: [], pendingValidation: [], completed: [], cancelled: [] },
+    credits: { total: 0, held: 0, available: 0, earned: 0, pendingSettlement: 0 },
+    ratings: { average: null, count: 0, recent: [] } };
+  const service = createBookingService(repository({ async mentorDashboard(id) { owner = id; return empty; } }));
+  assert.deepEqual(await service.mentorDashboard(userId), empty);
+  assert.equal(owner, userId);
+});
 
 test('booking costs are derived exclusively from the approved durations', async () => {
   assert.deepEqual(sessionCosts, { 30: 5, 60: 10, 90: 15 });

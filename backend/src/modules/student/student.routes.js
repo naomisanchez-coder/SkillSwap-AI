@@ -74,6 +74,7 @@ export function createStudentRouter({ origins, sessionService, studentService,
   router.get('/explore/mentors/:mentorId', exploreAvailable, explore?.mentor ?? (() => {}));
   router.get('/recommendations', exploreAvailable, explore?.recommendations ?? (() => {}));
   router.get('/explore/mentors/:mentorId/availability', bookingAvailable, booking?.publicAvailability ?? (() => {}));
+  router.get('/mentor/dashboard', bookingAvailable, booking?.mentorDashboard ?? (() => {}));
   router.get('/mentor/offers', bookingAvailable, booking?.offers ?? (() => {}));
   router.put('/mentor/offers/:skillId', bookingAvailable, mutation, json, booking?.setOffer ?? (() => {}));
   router.get('/mentor/availability', bookingAvailable, booking?.availability ?? (() => {}));

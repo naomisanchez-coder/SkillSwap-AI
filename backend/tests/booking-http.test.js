@@ -17,6 +17,7 @@ async function withApp({ booking = true } = {}, work) {
   };
   const studentService = { async profile() { return { id: userId }; } };
   const bookingService = booking ? {
+    async mentorDashboard(id) { calls.push(['mentor-dashboard', id]); return { mentor: { enabled: false }, offers: [] }; },
     async publicAvailability(id) { calls.push(['availability', id]); return { timezone: 'America/Lima', slots: [], busy: [] }; },
     async createBooking(id, body) { calls.push(['book', id, body]); return { id: 'session-id', creditCost: 5 }; },
     async sessions(id, query) { calls.push(['sessions', id, query]); return []; },
@@ -36,10 +37,14 @@ test('booking reads are session-owned and do not require CSRF', async () => {
     const headers = { Cookie: `skillswap_session=${token}` };
     assert.equal((await fetch(`${base}/api/student/explore/mentors/${mentorId}/availability`, { headers })).status, 200);
     assert.equal((await fetch(`${base}/api/student/sessions`, { headers })).status, 200);
+    const dashboard = await fetch(`${base}/api/student/mentor/dashboard`, { headers });
+    assert.equal(dashboard.status, 200);
+    assert.equal((await dashboard.json()).dashboard.mentor.enabled, false);
     const credits = await fetch(`${base}/api/student/session-credits`, { headers });
     assert.equal(credits.status, 200);
     assert.deepEqual((await credits.json()).credits, { total: 20, held: 5, available: 15 });
     assert.ok(calls.some(call => call[0] === 'availability' && call[1] === mentorId));
+    assert.ok(calls.some(call => call[0] === 'mentor-dashboard' && call[1] === userId));
   });
 });
 

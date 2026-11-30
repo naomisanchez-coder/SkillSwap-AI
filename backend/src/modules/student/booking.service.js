@@ -6,6 +6,7 @@ import { identifier, limaSlot, validateAvailability, validateBooking, validateEm
 export function createBookingService(repository, { now = () => new Date() } = {}) {
   if (!repository || typeof repository.createBooking !== 'function') throw new Error('Booking repository required');
   return Object.freeze({
+    mentorDashboard(userId) { return repository.mentorDashboard(userId); },
     offers(userId) { return repository.offers(userId); },
     setOffer(userId, skillId, body) {
       return repository.setOffer(userId, identifier(skillId, 'skillId'), validateOffer(body), randomUUID());

@@ -65,8 +65,82 @@ async function readAvailability(database, userId) {
     start: row.start, end: row.end })) };
 }
 
-export function createBookingRepository(database) {
+function mentorSkill(row) {
+  return { id: row.skill_id, code: row.code, name: row.name, category: row.category ?? null,
+    approvedAt: row.decided_at ? iso(row.decided_at) : null,
+    level: row.level_code ? { code: row.level_code, name: row.level_name,
+      rank: Number(row.level_rank) } : null };
+}
+
+export function createBookingRepository(database, { levelsAvailable = false } = {}) {
   return Object.freeze({
+    async mentorDashboard(userId) {
+      const [profiles] = await database.execute(`SELECT u.id,u.first_name,u.last_name,u.email,
+        c.code career_code,c.name career,p.cycle,d.bio,
+        EXISTS(SELECT 1 FROM student_profile_photos ph WHERE ph.user_id=u.id) has_photo
+        FROM users u JOIN student_profiles p ON p.user_id=u.id JOIN careers c ON c.id=p.career_id
+        LEFT JOIN student_profile_details d ON d.user_id=u.id
+        WHERE u.id=? AND u.role='STUDENT' AND u.status='ACTIVE' AND u.email_verified_at IS NOT NULL`, [userId]);
+      if (profiles.length !== 1) throw new PublicError('FORBIDDEN');
+      const levelJoins = levelsAvailable
+        ? `LEFT JOIN mentor_skill_levels msl ON msl.offer_id=mo.id
+           LEFT JOIN skill_level_catalog lc ON lc.code=msl.level_code`
+        : '';
+      const levelColumns = levelsAvailable
+        ? 'lc.code level_code,lc.name level_name,lc.rank_value level_rank'
+        : 'NULL level_code,NULL level_name,NULL level_rank';
+      const [skills] = await database.execute(`SELECT ma.skill_id,ma.decided_at,s.code,s.name,s.category,
+        mo.id offer_id,mo.status offer_status,${levelColumns}
+        FROM mentor_applications ma JOIN skill_catalog s ON s.id=ma.skill_id
+        LEFT JOIN mentor_offers mo ON mo.mentor_user_id=ma.user_id AND mo.skill_id=ma.skill_id
+        ${levelJoins}
+        WHERE ma.user_id=? AND ma.status='APPROVED' ORDER BY s.name,s.id`, [userId]);
+      const availability = await readAvailability(database, userId);
+      const [sessionRows] = await database.execute(`${sessionSelect} WHERE ms.mentor_user_id=?
+        ORDER BY ms.starts_at DESC,ms.id DESC LIMIT 200`, [userId]);
+      const sessions = sessionRows.map(publicSession);
+      const [[wallet]] = await database.execute(`SELECT COALESCE(SUM(ct.amount),0) available,
+        COALESCE(SUM(CASE WHEN h.status='HELD' THEN -ct.amount ELSE 0 END),0) held,
+        COALESCE(SUM(CASE WHEN ct.reason='SESSION_EARNING' THEN ct.amount ELSE 0 END),0) earned
+        FROM credit_transactions ct LEFT JOIN session_credit_holds h ON h.hold_transaction_id=ct.id
+        WHERE ct.user_id=?`, [userId]);
+      const [[pending]] = await database.execute(`SELECT COALESCE(SUM(ms.credit_cost),0) pending
+        FROM mentoring_sessions ms JOIN session_credit_holds h ON h.session_id=ms.id
+        WHERE ms.mentor_user_id=? AND ms.status='AWAITING_VALIDATION' AND h.status='HELD'`, [userId]);
+      const [reviews] = await database.execute(`SELECT sr.session_id,sr.rating,sr.comment,sr.created_at,
+        su.first_name,su.last_name FROM session_reviews sr
+        JOIN mentoring_sessions ms ON ms.id=sr.session_id JOIN users su ON su.id=sr.reviewer_user_id
+        WHERE sr.mentor_user_id=? ORDER BY sr.created_at DESC,sr.session_id DESC LIMIT 20`, [userId]);
+      const [[ratingSummary]] = await database.execute(`SELECT COUNT(*) count,AVG(rating) average
+        FROM session_reviews WHERE mentor_user_id=?`, [userId]);
+      const profile = profiles[0];
+      const approvedSkills = skills.map(mentorSkill);
+      const offers = skills.filter(row => row.offer_id).map(row => ({ id: row.offer_id,
+        skill: mentorSkill(row), active: row.offer_status === 'ACTIVE' }));
+      const ratingCount = Number(ratingSummary.count);
+      const ratingAverage = ratingSummary.average === null ? null : Number(Number(ratingSummary.average).toFixed(2));
+      const available = Number(wallet.available), held = Number(wallet.held);
+      return {
+        mentor: { enabled: approvedSkills.length > 0, id: profile.id, firstName: profile.first_name,
+          lastName: profile.last_name, email: profile.email, institution: 'TECSUP',
+          career: { code: profile.career_code, name: profile.career }, cycle: Number(profile.cycle),
+          bio: profile.bio ?? null, hasPhoto: Boolean(profile.has_photo), approvedSkills },
+        offers, availability,
+        sessions: {
+          upcoming: sessions.filter(item => ['UPCOMING', 'ACTIVE'].includes(item.status)),
+          pendingValidation: sessions.filter(item => item.status === 'AWAITING_VALIDATION'),
+          completed: sessions.filter(item => item.status === 'COMPLETED'),
+          cancelled: sessions.filter(item => item.status === 'CANCELLED'),
+        },
+        credits: { total: available + held, held, available, earned: Number(wallet.earned),
+          pendingSettlement: Number(pending.pending) },
+        ratings: { average: ratingAverage, count: ratingCount, recent: reviews.map(row => ({
+          sessionId: row.session_id, rating: Number(row.rating), comment: row.comment ?? null,
+          student: { firstName: row.first_name, lastName: row.last_name },
+          createdAt: iso(row.created_at),
+        })) },
+      };
+    },
     async offers(userId) {
       const [rows] = await database.execute(`SELECT mo.id,mo.skill_id,s.code,s.name,s.category,mo.status
         FROM mentor_offers mo JOIN skill_catalog s ON s.id=mo.skill_id WHERE mo.mentor_user_id=?

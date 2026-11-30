@@ -135,7 +135,8 @@ try {
     { levelsAvailable: levelMigration.length === 1 }));
   const [bookingMigration] = await database.execute(
     "SELECT 1 present FROM schema_migrations WHERE version='007_sessions_booking_credits' LIMIT 1", []);
-  if (bookingMigration.length === 1) bookingService = createBookingService(createBookingRepository(database));
+  if (bookingMigration.length === 1) bookingService = createBookingService(createBookingRepository(database,
+    { levelsAvailable: levelMigration.length === 1 }));
   if (privateStorage && levelMigration.length === 1) adminService = createAdminService(
     createAdminRepository(database), createPrivateFileReader(privateStorage));
   const aiDiagnostics = createAiDiagnostics(process.env);

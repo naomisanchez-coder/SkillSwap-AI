@@ -1,5 +1,9 @@
 export function createBookingController(service) {
   return Object.freeze({
+    async mentorDashboard(request, response) {
+      response.set('Cache-Control', 'no-store').status(200).json({ dashboard: await service.mentorDashboard(
+        request.auth.user.id) });
+    },
     async offers(request, response) {
       response.set('Cache-Control', 'no-store').status(200).json({ offers: await service.offers(request.auth.user.id) });
     },
