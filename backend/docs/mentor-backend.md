@@ -36,7 +36,7 @@ Una cuenta sin solicitudes aprobadas recibe `mentor.enabled: false`. Puede compl
 
 La solicitud inicial es `multipart/form-data`; exige `skillId`, certificado PDF y las declaraciones vigentes (`declaredLevel`, `experience`, `topics`). El portafolio puede ser URL HTTPS o PDF, no ambos. Los documentos son privados: solo su propietario y ADMIN pueden leerlos mediante rutas autenticadas; nunca aparecen en Explorar o en el dashboard.
 
-Estados: `PENDING`, `APPROVED`, `REJECTED`. Solo `PENDING` y `REJECTED` admiten las correcciones documentadas; una solicitud rechazada debe reenviarse explícitamente. La decisión y el nivel definitivo pertenecen a ADMIN.
+Estados públicos: `PENDING`, `OBSERVATION`, `APPROVED`, `REJECTED`. `OBSERVATION` conserva la fila histórica en `PENDING`, añade una observación auditada y muestra el motivo al propietario; después de corregir datos o certificado, el solicitante debe reenviar explícitamente. Una solicitud rechazada también puede corregirse y reenviarse. La decisión y el nivel definitivo pertenecen a ADMIN.
 
 Dependencias administrativas mínimas ya disponibles:
 
@@ -50,11 +50,11 @@ Estas operaciones no constituyen el panel ADMIN completo.
 ## Ofertas y disponibilidad
 
 - `GET /api/student/mentor/offers`
-- `PUT /api/student/mentor/offers/:skillId` con `{ "active": true|false }`
+- `PUT /api/student/mentor/offers/:skillId` con `active` y, opcionalmente, `topic`, `description` y `durations` (subconjunto no vacío de 30, 60 y 90)
 - `GET /api/student/mentor/availability`
 - `PUT /api/student/mentor/availability` con `{ "slots": [{ "weekday": 1, "start": "09:00", "end": "12:00" }] }`
 
-Solo una habilidad `APPROVED` puede tener oferta. La operación por habilidad es idempotente y conserva el mismo registro al activar o pausar. El esquema vigente no contiene título, descripción ni tarifa editable por oferta; React no debe presentar esos campos como persistidos. Pausar una oferta no borra reservas ni historial.
+Solo una habilidad `APPROVED` puede tener oferta. La operación por habilidad es idempotente y conserva el mismo registro al activar o pausar. La migración 011 persiste tema, descripción y duraciones permitidas; los costos siguen siendo inmutables en el backend. Pausar una oferta no borra reservas ni historial.
 
 La disponibilidad reemplaza el conjunto activo y rechaza duplicados, cruces y horas inválidas. `weekday` usa 1–7 y los intervalos pertenecen a `America/Lima`. Cambiar la agenda no modifica sesiones comprometidas; los horarios ocupados se publican aparte al reservar.
 
@@ -74,7 +74,9 @@ El mentor propietario configura un enlace HTTPS admitido, inicia en el intervalo
 
 La última transición corresponde exclusivamente al estudiante mediante `POST /api/student/sessions/:sessionId/validate`. Solo entonces se crea un único `SESSION_EARNING` para el mentor. La valoración opcional también pertenece al estudiante y solo se admite una vez para una sesión `COMPLETED`.
 
-La cancelación se admite antes del inicio desde `UPCOMING` para cualquiera de los participantes, devuelve la retención completa una sola vez y conserva sesión/eventos como historial. No existen penalizaciones, pagos monetarios, reprogramación ni liquidación unilateral.
+La cancelación se admite antes del inicio desde `UPCOMING`. La cancelación del mentor siempre reembolsa; la del estudiante reembolsa con 12 horas o más y liquida al mentor si faltan menos de 12 horas. El backend entrega clasificación, montos y referencias y conserva sesión/eventos como historial.
+
+El estudiante o mentor participante puede abrir una incidencia con `POST /api/student/sessions/:sessionId/incidents`; `GET /api/student/session-incidents` lista sus casos. Una incidencia abierta publica `operationalStatus: "IN_REVIEW"`, conserva la retención y bloquea cancelación, inicio, realización y validación incompatibles hasta una resolución ADMIN.
 
 Duraciones y costos los determina el backend: 30/5, 60/10 y 90/15. `credit_transactions` es la única fuente contable; no existe una billetera mentor separada.
 

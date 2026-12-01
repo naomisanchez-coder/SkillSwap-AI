@@ -93,6 +93,8 @@ Estudiante:
 - `POST /api/student/sessions/:sessionId/start`
 - `POST /api/student/sessions/:sessionId/performed`
 - `POST /api/student/sessions/:sessionId/reviews`
+- `GET /api/student/session-incidents`
+- `POST /api/student/sessions/:sessionId/incidents`
 - `GET /api/student/session-credits`
 - `POST /api/student/ai/chat`
 
@@ -110,6 +112,10 @@ ADMIN:
 - `GET /api/admin/users` y `GET /api/admin/users/:userId`
 - `GET /api/admin/mentor-offers` y `GET /api/admin/mentor-availability`
 - `GET /api/admin/sessions` y `GET /api/admin/sessions/:sessionId`
+- `PUT /api/admin/users/:userId/status`
+- `GET /api/admin/incidents` y `GET /api/admin/incidents/:incidentId`
+- `POST /api/admin/incidents/:incidentId/review`
+- `POST /api/admin/incidents/:incidentId/resolve`
 - `GET /api/admin/credit-transactions`
 - `GET /api/admin/audit-events`
 
@@ -123,6 +129,11 @@ ADMIN:
 5. No exponer certificados, rutas privadas, correos, notas administrativas ni claves en vistas públicas.
 6. Mostrar las recomendaciones como parciales cuando `status` o la cobertura de evidencia lo indiquen.
 7. El chatbot orienta, pero no confirma reservas, créditos o cambios de perfil.
+8. Una cancelación devuelve `cancellation.actor`, `classification`, `heldAmount`, `refundedAmount`,
+   `settledAmount`, `movements` y `cancelledAt`. React no calcula el umbral de 12 horas.
+9. Una sesión con incidencia activa conserva su estado histórico y expone `operationalStatus: "IN_REVIEW"`;
+   las acciones incompatibles deben ocultarse hasta la resolución.
+10. `/api/auth/me` entrega `user.role: "admin"` o `"student"`; React redirige por ese valor y nunca por correo.
 
 ## Plan manual de integración
 

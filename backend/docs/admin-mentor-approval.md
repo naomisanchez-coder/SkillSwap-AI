@@ -1,4 +1,4 @@
-# Aprobación mínima de mentores — cierre 1.12
+# Operaciones administrativas y aprobación de mentores
 
 Este módulo ofrece la API reutilizable del panel administrativo. No crea administradores, no cambia permisos de estudiantes y no constituye un panel visual ni una autorización para modificar datos históricos.
 
@@ -6,7 +6,7 @@ Todas las rutas exigen una sesión `ADMIN` activa y verificada. Las mutaciones e
 
 ## Contratos HTTP
 
-- `GET /api/admin/dashboard`: conteos reales de usuarios, solicitudes, mentores habilitados, catálogo, ofertas, sesiones y movimientos contables. Incluye todos los estados conocidos con cero cuando no hay filas. `incidents.available` permanece `false` porque no existe un modelo aprobado.
+- `GET /api/admin/dashboard`: conteos reales de usuarios, solicitudes, mentores habilitados, catálogo, ofertas, sesiones, movimientos e incidencias. `incidents.available` es `true` únicamente cuando 011 está aplicada.
 - `GET /api/admin/mentor-applications?status=PENDING&skillId=...&search=...&limit=20&offset=0`: listado de 1 a 50 solicitudes. Sin `status` conserva el flujo prioritario `PENDING`; `ALL`, `APPROVED` y `REJECTED` son filtros explícitos.
 - `GET /api/admin/mentor-applications/:applicationId`: detalle académico, documentos presentes, declaraciones 009 y decisión cerrada.
 - `GET /api/admin/mentor-applications/:applicationId/events?limit=50`: historial de envío, corrección, aprobación o rechazo.
@@ -21,7 +21,7 @@ Las dos rutas de documento son exclusivamente ADMIN. Un documento ausente, ajeno
 { "decision": "APPROVED", "reason": "Evidencia revisada." }
 ```
 
-Solo acepta `APPROVED` o `REJECTED` y motivo de 2 a 1000 caracteres. La transacción bloquea la solicitud; solo `PENDING` puede decidirse. Aprobar exige certificado privado `READY`. Se registran `decided_by`, `decided_at`, notas y un evento de auditoría. Se rechaza la autoaprobación y una segunda decisión concurrente recibe conflicto.
+Acepta `APPROVED`, `REJECTED` u `OBSERVATION` y motivo de 2 a 1000 caracteres. La transacción bloquea la solicitud; solo una solicitud pendiente sin observación abierta puede decidirse. Aprobar exige certificado privado `READY`. `OBSERVATION` no reescribe el estado histórico: crea una observación abierta auditada para que el solicitante corrija y reenvíe. Se rechaza la autoaprobación y una segunda decisión concurrente recibe conflicto.
 
 - `PUT /api/admin/mentor-offers/:offerId/level`
 
@@ -36,7 +36,11 @@ La oferta debe corresponder a una solicitud aprobada. El nivel debe existir y es
 - `GET /api/admin/users?role=STUDENT&status=ACTIVE&mentor=true&search=...&limit=20&offset=0`
 - `GET /api/admin/users/:userId`
 
-El listado expone identidad, correo, estado, verificación, perfil académico y resumen de capacidad mentor. El detalle añade habilidades declaradas, solicitudes y conteos de actividad. No devuelve hash de contraseña, sesiones, OTP, documentos, tokens ni claves. No existen mutaciones administrativas para cambiar identidad, rol, contraseña, saldo, suspensión o eliminación porque esas políticas no están aprobadas.
+El listado expone identidad, correo, estado, verificación, perfil académico y resumen de capacidad mentor. El detalle añade habilidades declaradas, solicitudes, actividad e historial de estado. No devuelve hash de contraseña, OTP, documentos, tokens ni claves.
+
+- `PUT /api/admin/users/:userId/status` con `{ "status": "SUSPENDED|ACTIVE", "reason": "..." }`.
+
+Solo ADMIN puede suspender o reactivar una cuenta `STUDENT`; no puede actuar sobre sí mismo ni sobre otra cuenta ADMIN. Suspender revoca las sesiones, pausa ofertas y desactiva agenda. Reactivar la cuenta no reactiva esos recursos automáticamente y no altera créditos ni sesiones académicas. Las repeticiones son idempotentes y cada cambio real se audita.
 
 ## Supervisión académica y contable
 
@@ -46,13 +50,22 @@ El listado expone identidad, correo, estado, verificación, perfil académico y 
 - `GET /api/admin/sessions/:sessionId`
 - `GET /api/admin/credit-transactions?userId=...&reason=SESSION_EARNING&limit=20&offset=0`
 
-Estas rutas son de solo lectura. El detalle de sesión incluye transiciones auditadas, pero ADMIN no puede iniciarla, marcarla realizada, validarla, cancelarla ni alterar retenciones. `credit_transactions` sigue siendo la fuente contable única; la API no implementa ajustes, compensaciones ni disputas.
+Estas rutas son de solo lectura. ADMIN no inicia, realiza, valida ni cancela sesiones. `credit_transactions` sigue siendo la fuente contable única.
+
+## Incidencias y resolución
+
+- `GET /api/admin/incidents[?status=OPEN|IN_REVIEW|RESOLVED|CLOSED]`
+- `GET /api/admin/incidents/:incidentId`
+- `POST /api/admin/incidents/:incidentId/review` con `{}`
+- `POST /api/admin/incidents/:incidentId/resolve` con `{ "resolution": "REFUND|RELEASE|NO_ADJUSTMENT", "reason": "..." }`
+
+`REFUND` devuelve la retención al estudiante; `RELEASE` la liquida al mentor; ambas son finales. `NO_ADJUSTMENT` cierra el caso sin movimiento, mantiene la retención y devuelve la sesión a su recorrido operativo previo, que deberá concluir mediante cancelación o validación normal. Ninguna resolución puede reembolsar y liquidar a la vez. La respuesta contiene montos, referencia del movimiento cuando existe, administrador, motivo y fecha en el detalle auditado.
 
 ## Auditoría
 
 - `GET /api/admin/audit-events?scope=MENTOR_APPLICATION&actorId=...&limit=20&offset=0`
 
-`scope` admite `MENTOR_APPLICATION` o `SESSION`. Cada fila contiene actor, acción, recurso, fecha y estados anterior/posterior disponibles. Los motivos solo aparecen cuando el flujo ya los registra. No se incluyen cuerpos de documentos, credenciales ni contenido privado.
+`scope` admite `MENTOR_APPLICATION`, `SESSION`, `INCIDENT` o `ACCOUNT`. Cada fila contiene actor, acción, recurso, fecha y estados anterior/posterior disponibles. No se incluyen cuerpos de documentos, credenciales ni contenido privado.
 
 ## Contrato HTTP y React
 
@@ -60,10 +73,10 @@ Todas las respuestas usan `Cache-Control: no-store`. React debe enviar `credenti
 
 Errores relevantes: `SESSION_REQUIRED` (401), `FORBIDDEN` o `CSRF_INVALID` (403), `CONFLICT` (409), `VALIDATION_ERROR` (422) y `SERVICE_UNAVAILABLE` (503). React no debe inferir permisos ni representar acciones que no estén publicadas por estos contratos.
 
-## Dependencias pendientes
+## Límites aprobados
 
-No existe modelo aprobado para incidencias, disputas, apelaciones, plazos, suspensión, eliminación, correcciones contables o resolución con créditos. Tampoco existe política de reclasificación de nivel. Estas funciones requieren reglas y, posiblemente, una migración incremental antes de implementarse; no se simulan ni se resuelven mediante actualizaciones directas.
+No se implementan sanciones automáticas, multas, compra de créditos, eliminación física, jerarquías nuevas de administrador, apelaciones ni reclasificación silenciosa de nivel. Estas decisiones requieren una política posterior.
 
 ## Migración y compatibilidad
 
-`008_mentor_skill_levels.sql` añade `skill_level_catalog` y `mentor_skill_levels`; 009 añade declaraciones de solicitud. No se necesitó una migración nueva para estas consultas. El servidor detecta el historial de 008: sin ella, Explorar continúa operativo con nivel no disponible y las rutas ADMIN quedan cerradas con `503`. Con 008, el ranking usa `rank_value / 100` para el 20 % de nivel solo cuando todas las habilidades coincidentes tienen asignación auditada. Los componentes faltantes siguen en cero y nunca se renormalizan.
+`008_mentor_skill_levels.sql` añade niveles; 009 añade declaraciones. `011_operations_safety.sql` añade auditoría de cancelaciones, incidencias, cambios de cuenta, observaciones, aprovisionamiento ADMIN y detalles de oferta. Sin 011, las operaciones nuevas fallan cerradas; los contratos anteriores permanecen compatibles. El ranking determinístico no cambia.

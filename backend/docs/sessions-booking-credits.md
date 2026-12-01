@@ -16,7 +16,13 @@ El flujo funcional confirmado por Figma es:
 - No se permite reservar consigo mismo ni superponer sesiones activas de ninguno de los participantes.
 - La agenda semanal usa `America/Lima`; cada sesión debe comenzar y terminar el mismo día local.
 
-La cancelación está permitida únicamente mientras la sesión permanezca `UPCOMING` y la hora MySQL sea anterior a su inicio. Cualquiera de los dos participantes puede cancelarla. La misma transacción inserta un único `SESSION_REFUND` por el costo completo, cambia la retención a `REFUNDED`, la sesión a `CANCELLED` y registra el evento. Reintentos y solicitudes concurrentes devuelven el estado cancelado sin duplicar créditos. No se implementan penalizaciones, ausencia, reprogramación, compra de créditos ni pagos monetarios.
+La cancelación está permitida únicamente mientras la sesión permanezca `UPCOMING` y la hora UTC de MySQL sea anterior a su inicio. La política se calcula exclusivamente en el backend:
+
+- estudiante con 12 horas o más —incluido el instante exacto—: `EARLY`, reembolso completo y ninguna liquidación;
+- estudiante con menos de 12 horas: `LATE`, sin reembolso y liquidación completa al mentor;
+- mentor antes del inicio: `MENTOR`, reembolso completo sin compensación, cualquiera sea la anticipación.
+
+La operación bloquea sesión y retención, elige exactamente un movimiento (`SESSION_REFUND` o `SESSION_EARNING`), cambia la retención a `REFUNDED` o `SETTLED`, persiste actor/clasificación/montos y conserva la sesión como `CANCELLED`. Reintentos y solicitudes concurrentes devuelven el mismo resultado sin duplicar créditos. No se implementan multas, reprogramación, compra de créditos ni pagos monetarios.
 
 ## Modelo preparado
 
@@ -26,6 +32,8 @@ La cancelación está permitida únicamente mientras la sesión permanezca `UPCO
 - `session_credit_holds`: relación uno a uno entre sesión y retención, con liquidación o reembolso mutuamente excluyentes.
 - `mentoring_session_events`: historial mínimo e idempotente de transiciones.
 - `session_reviews`: una valoración del estudiante por sesión completada.
+- `session_cancellations` (011): resultado económico inmutable de una cancelación y referencias a sus movimientos.
+- `session_incidents` y `session_incident_events` (011): revisión operativa y auditoría administrativa.
 
 Las restricciones únicas cubren la clave de reintento por estudiante y los inicios idénticos. Los solapamientos de intervalos se comprueban dentro de la transacción después de bloquear ambos usuarios en orden determinista; MySQL no ofrece una restricción de exclusión temporal nativa equivalente.
 
@@ -56,8 +64,10 @@ Todas las rutas exigen una sesión `STUDENT`; las mutaciones además exigen orig
 - `POST /api/student/sessions/:sessionId/start`
 - `POST /api/student/sessions/:sessionId/performed`
 - `POST /api/student/sessions/:sessionId/validate`
-- `POST /api/student/sessions/:sessionId/cancel` (bloqueado hasta aprobar política)
+- `POST /api/student/sessions/:sessionId/cancel` con `{ "reason": "opcional" }`
 - `POST /api/student/sessions/:sessionId/reviews`
+- `GET /api/student/session-incidents`
+- `POST /api/student/sessions/:sessionId/incidents`
 - `GET /api/student/session-credits`
 - `GET /api/student/dashboard`: añade próximas sesiones, completadas, progreso derivado y los movimientos recientes.
 - `GET /api/student/credits`: conserva paginación y añade `total`, `held` y `available` al saldo contable.
@@ -68,6 +78,6 @@ El cliente aporta una `requestId` UUID estable por intención de reserva. No apo
 
 El checksum aplicado es `aafc96679930a69496175c1904e2a240e412c28e75181a1a4f558cd14bd1c6c6`. El postcheck confirmó seis tablas InnoDB, 15 claves foráneas, 18 restricciones CHECK habilitadas, índices, historial e idempotencia. Las integraciones usan `skillswap_test_app` y comprobaron tarifas, saldo insuficiente, intervalos solapados, reintento por clave, concurrencia con inicios idénticos, transiciones, permisos, liquidación única, valoración y limpieza selectiva. Ninguna prueba de escritura se ejecutó en `skillswap_ai`.
 
-La cancelación `UPCOMING`, el reembolso completo, el rechazo después del inicio y la idempotencia fueron comprobados con solicitudes concurrentes reales. El progreso del dashboard cuenta únicamente sesiones `COMPLETED`; no usa reservas, cancelaciones ni estados intermedios.
+La política 011 se validó en MySQL aislado en 12 horas y 1 segundo, exactamente 12 horas y 11:59:59; también se comprobaron cancelación del mentor, repetición, concurrencia, rechazo después del inicio y exclusión mutua entre reembolso y liquidación. El progreso del dashboard cuenta únicamente sesiones `COMPLETED`; no usa reservas, cancelaciones ni estados intermedios.
 
 La disponibilidad podrá alimentar el 25 % del ranking de recomendaciones después de poblar datos reales. La calidad (10 %) requiere sesiones completadas y valoraciones reales. El nivel por habilidad continúa sin modelo confirmado; no debe inferirse del texto de onboarding.
