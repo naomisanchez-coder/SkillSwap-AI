@@ -131,6 +131,14 @@ test('real isolated 011 enforces cancellation boundaries, incidents, suspension 
 
     authSession = protection.issue();
     await sessionRepository.create({ ...authSession, userId: ids.mentor, remember: false });
+    await booking.setOffer(ids.mentor, ids.skill, { active: true, details: {
+      topic: 'Programación aplicada', description: 'Oferta persistida para una prueba aislada.',
+      durations: [30, 90],
+    } }, randomUUID());
+    const persistedOffer = (await booking.offers(ids.mentor)).find(item => item.id === ids.offer);
+    assert.deepEqual(persistedOffer.details, { topic: 'Programación aplicada',
+      description: 'Oferta persistida para una prueba aislada.', durations: [30, 90] });
+    assert.deepEqual((await booking.mentorDashboard(ids.mentor)).offers[0].details, persistedOffer.details);
     const early = await createHeldSession(12 * 3600 + 1);
     const late = await createHeldSession(12 * 3600 - 1);
     const mentorCancelled = await createHeldSession(20 * 3600);
