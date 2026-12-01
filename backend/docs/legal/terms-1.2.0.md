@@ -1,0 +1,92 @@
+# Términos de servicio de SkillSwap AI
+
+Versión propuesta 1.2.0. **Borrador no vigente y pendiente de aprobación y revisión jurídica.** Este archivo
+no activa la versión, no sustituye los términos 1.1.0 aceptados ni acredita el cumplimiento integral de las
+obligaciones aplicables. La fecha de entrada en vigor, el responsable y el canal de contacto deben completarse
+antes de ofrecer el servicio al público.
+
+## Naturaleza, identidad y acceso
+
+SkillSwap AI es un proyecto académico independiente para el intercambio de conocimientos entre estudiantes.
+No es una plataforma oficial de TECSUP ni representa a dicha institución. El registro estudiantil utiliza el
+dominio institucional `tecsup.edu.pe`; verificar el control del correo no constituye una validación oficial de
+identidad, matrícula o condición académica por parte de TECSUP.
+
+La persona usuaria debe proporcionar información correcta, aceptar expresamente los textos vigentes y proteger
+su contraseña. La aceptación no debe estar preseleccionada. Se prohíben la suplantación, el fraude, el acoso, la
+discriminación, el contenido ilícito y cualquier uso incompatible con la finalidad educativa.
+
+Una cuenta suspendida puede perder temporalmente el acceso conforme a una decisión administrativa auditada.
+La suspensión no elimina la cuenta, no altera automáticamente créditos y no equivale por sí sola a resolver
+reservas o incidencias pendientes.
+
+## Mentorías y aprobación por habilidad
+
+La cuenta se crea como estudiante. Mentor es una capacidad de la misma cuenta, concedida por cada habilidad
+después de revisar una solicitud y su evidencia. Una aprobación no habilita otras habilidades ni otorga rol
+administrativo. El nivel publicado es el aprobado administrativamente para la habilidad correspondiente.
+
+Las ofertas deben describir el tema, las duraciones admitidas y la disponibilidad real. Las sesiones utilizan
+los estados, permisos y mecanismos de la plataforma. No debe marcarse como realizada o validarse una sesión que
+no ocurrió, ni manipularse sus registros o movimientos contables.
+
+## Reservas y cancelación
+
+Al reservar, el backend determina la duración, el costo y la retención de créditos. Las tarifas vigentes son:
+
+- 30 minutos: 5 créditos;
+- 60 minutos: 10 créditos;
+- 90 minutos: 15 créditos.
+
+La política de cancelación se calcula en el servidor usando el instante exacto de inicio de la sesión:
+
+1. Si el estudiante cancela con **12 horas o más** de anticipación, incluida exactamente la frontera de
+   12 horas, la retención se reembolsa completamente al estudiante y no se liquida al mentor.
+2. Si el estudiante cancela con **menos de 12 horas** de anticipación, la retención no se reembolsa y se
+   liquida completamente al mentor.
+3. Si el mentor cancela antes del inicio, la retención se reembolsa completamente al estudiante sin importar
+   la anticipación y no se genera compensación para el mentor.
+
+Este flujo no permite cancelar sesiones ya iniciadas, completadas o liquidadas. La plataforma registra actor,
+momento, clasificación, montos y referencias contables. El cliente no decide el umbral ni los importes.
+
+## Incidencias y revisión administrativa
+
+Un participante puede reportar una incidencia de su sesión en los estados admitidos. Mientras esté abierta o
+en revisión, la plataforma conserva la retención y bloquea operaciones incompatibles. Una cuenta ADMIN puede,
+con motivo obligatorio y auditoría, resolver el caso mediante una de estas decisiones:
+
+- devolver la retención al estudiante;
+- liberar la retención al mentor;
+- cerrar sin ajuste económico y permitir que la sesión continúe por su flujo operativo aplicable.
+
+Una resolución no puede devolver y liquidar la misma retención. El cierre sin ajuste no constituye sanción,
+multa ni movimiento de créditos. SkillSwap AI no aplica penalizaciones automáticas que no estén expresamente
+definidas en estos términos y en la lógica vigente.
+
+## Créditos académicos
+
+Los créditos son unidades internas de finalidad académica, sin valor monetario. No se compran, venden, canjean
+por dinero ni transfieren libremente. Una cuenta estudiantil nueva recibe 40 créditos una sola vez después de
+verificar correctamente su correo. Las concesiones históricas de 20 créditos se conservan sin ajustes
+retroactivos.
+
+Reservas, retenciones, reembolsos y liquidaciones se registran en el libro contable de la plataforma. Registrar,
+iniciar sesión, reenviar códigos o recuperar una contraseña no concede créditos adicionales.
+
+## Asistencia con inteligencia artificial
+
+El asistente ofrece orientación general y puede producir respuestas inexactas. No ejecuta reservas, altera
+créditos, cambia perfiles ni sustituye una evaluación docente o asesoría profesional. No deben enviarse
+contraseñas, códigos, secretos, datos sensibles o información de terceros sin autorización.
+
+## Cambios, aceptación y contacto
+
+La activación de esta versión constituye un cambio material. Debe comunicarse antes de aplicarse y requerirá la
+aceptación expresa que corresponda, conservando la evidencia de versiones anteriores. Rechazar o no completar
+la aceptación podrá limitar las operaciones sujetas a estos términos, según una política técnica y legal que
+debe aprobarse antes de la entrada en vigor; no se presume en este borrador el cierre automático de cuentas.
+
+La identificación del responsable, la fecha de entrada en vigor, el canal de contacto y el procedimiento de
+atención permanecen **pendientes de completar con datos reales y revisión jurídica**. También debe revisarse el
+tratamiento de participantes menores de edad antes de la prestación pública.
