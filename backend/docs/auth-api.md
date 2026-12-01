@@ -425,6 +425,12 @@ El ejecutor autorizado `database/migrate.js` solo admite `skillswap_ai` y el esq
 
 Se conservan exactamente los nueve campos del ejemplo de registro. termsAccepted debe ser booleano true y las dos versiones deben coincidir exactamente con registration.policy.js (términos 1.1.0 y privacidad 1.0.0); el servicio persiste las versiones del servidor y fecha UTC, no versiones arbitrarias. Los textos propios e inmutables están en legal/terms-1.1.0.md y legal/privacy-1.0.0.md; legal/terms-1.0.0.md permanece como evidencia histórica y no se reescribe. Nunca preseleccionar consentimiento. La tabla conserva fecha y ambas versiones; no se añade IP ni seguimiento de dispositivo a esa evidencia.
 
+El borrador [terms-1.2.0.md](legal/terms-1.2.0.md) documenta la política propuesta de cancelación de 12 horas,
+pero **no está vigente**. La aplicación continúa exigiendo términos `1.1.0` y privacidad `1.0.0`. La
+[propuesta de transición](legal/terms-1.2.0-transition.md) explica la persistencia histórica, reaceptación y
+contratos que deberán autorizarse antes de activar la nueva versión; ninguno de esos endpoints está disponible
+todavía.
+
 Password: 8–128 puntos de código Unicode bien formados, hasta 512 bytes, sin recorte ni normalización. Hash nativo scrypt N=131072,r=8,p=1, salt 16 bytes y clave 32 bytes, con máximo dos cálculos simultáneos por proceso. Valores extra como role/credits/emailVerified/confirmPassword se rechazan. La institución TECSUP es fija y no se recibe del cliente.
 
 career sigue siendo el nombre del catálogo en el contrato actual; se resuelve a un UUID persistido, rechazando nombres ambiguos/inactivos y ciclos ausentes. La carga conserva únicamente claves estables, nombres y ciclos en un manifiesto 1.0.0; no incluye áreas, departamentos ni facultades. No se cambia el JSON del formulario a IDs sin coordinar React. Los ciclos 1–6 no afirman duración oficial y la carrera no limita habilidades o mentorías.
