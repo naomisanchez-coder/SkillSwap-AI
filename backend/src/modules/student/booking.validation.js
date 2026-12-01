@@ -56,9 +56,40 @@ export function validateAvailability(body) {
 }
 
 export function validateOffer(body) {
-  exact(body, ['active']);
+  exact(body, ['active', 'topic', 'description', 'durations']);
   if (typeof body.active !== 'boolean') throw new PublicError('VALIDATION_ERROR', { active: 'Indica un estado booleano.' });
-  return { active: body.active };
+  const optional = [body.topic, body.description, body.durations].some(value => value !== undefined);
+  if (!optional) return { active: body.active, details: null };
+  const topic = typeof body.topic === 'string' ? body.topic.trim() : '';
+  const description = typeof body.description === 'string' ? body.description.trim() : '';
+  if (topic.length < 2 || [...topic].length > 200) throw new PublicError('VALIDATION_ERROR', { topic: 'Describe el tema en 2 a 200 caracteres.' });
+  if (description.length < 2 || [...description].length > 2000) throw new PublicError('VALIDATION_ERROR', { description: 'Describe la oferta en 2 a 2000 caracteres.' });
+  if (!Array.isArray(body.durations) || !body.durations.length || body.durations.some(value => !Object.hasOwn(sessionCosts, value)) ||
+      new Set(body.durations).size !== body.durations.length) throw new PublicError('VALIDATION_ERROR', { durations: 'Selecciona duraciones únicas de 30, 60 o 90 minutos.' });
+  return { active: body.active, details: { topic, description, durations: [...body.durations].sort((a, b) => a - b) } };
+}
+
+export function validateCancellation(body) {
+  exact(body, ['reason']);
+  if (body.reason === undefined || body.reason === null || body.reason === '') return { reason: null };
+  if (typeof body.reason !== 'string' || !body.reason.isWellFormed() || /[\u0000-\u001f\u007f]/.test(body.reason) ||
+      body.reason.trim().length < 2 || [...body.reason.trim()].length > 1000) {
+    throw new PublicError('VALIDATION_ERROR', { reason: 'Indica un motivo válido de hasta 1000 caracteres.' });
+  }
+  return { reason: body.reason.trim() };
+}
+
+export function validateIncident(body) {
+  exact(body, ['category', 'reason']);
+  const category = typeof body.category === 'string' ? body.category.toUpperCase() : '';
+  if (!['MENTOR_ABSENT', 'STUDENT_ABSENT', 'CONNECTION', 'NOT_HELD', 'COMPLETION_DISPUTE', 'OTHER'].includes(category)) {
+    throw new PublicError('VALIDATION_ERROR', { category: 'Selecciona una categoría válida.' });
+  }
+  const reason = typeof body.reason === 'string' ? body.reason.trim() : '';
+  if (!body.reason?.isWellFormed?.() || /[\u0000-\u001f\u007f]/.test(reason) || reason.length < 2 || [...reason].length > 2000) {
+    throw new PublicError('VALIDATION_ERROR', { reason: 'Describe la incidencia en 2 a 2000 caracteres.' });
+  }
+  return { category, reason };
 }
 
 export function validateMeeting(body) {

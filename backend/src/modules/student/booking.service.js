@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { PublicError } from '../../errors/PublicError.js';
 import { identifier, limaSlot, validateAvailability, validateBooking, validateEmpty, validateMeeting,
-  validateOffer, validateReview, validateSessionsQuery } from './booking.validation.js';
+  validateCancellation, validateIncident, validateOffer, validateReview, validateSessionsQuery } from './booking.validation.js';
 
 export function createBookingService(repository, { now = () => new Date() } = {}) {
   if (!repository || typeof repository.createBooking !== 'function') throw new Error('Booking repository required');
@@ -38,12 +38,19 @@ export function createBookingService(repository, { now = () => new Date() } = {}
         earningTransactionId: randomUUID(), eventId: randomUUID() });
     },
     cancel(userId, sessionId, body) {
-      validateEmpty(body); return repository.cancel(userId, identifier(sessionId, 'sessionId'), {
-        refundTransactionId: randomUUID(), eventId: randomUUID(),
+      const input = validateCancellation(body); return repository.cancel(userId, identifier(sessionId, 'sessionId'), {
+        ...input, refundTransactionId: randomUUID(), settlementTransactionId: randomUUID(),
+        cancellationId: randomUUID(), eventId: randomUUID(),
       });
     },
     review(userId, sessionId, body) {
       return repository.review(userId, identifier(sessionId, 'sessionId'), validateReview(body), randomUUID());
+    },
+    incidents(userId) { return repository.incidents(userId); },
+    reportIncident(userId, sessionId, body) {
+      return repository.reportIncident(userId, identifier(sessionId, 'sessionId'), validateIncident(body), {
+        incidentId: randomUUID(), eventId: randomUUID(),
+      });
     },
     credits(userId) { return repository.credits(userId); },
   });

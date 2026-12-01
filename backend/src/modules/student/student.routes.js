@@ -88,6 +88,8 @@ export function createStudentRouter({ origins, sessionService, studentService,
   router.post('/sessions/:sessionId/validate', bookingAvailable, mutation, json, booking?.validate ?? (() => {}));
   router.post('/sessions/:sessionId/cancel', bookingAvailable, mutation, json, booking?.cancel ?? (() => {}));
   router.post('/sessions/:sessionId/reviews', bookingAvailable, mutation, json, booking?.review ?? (() => {}));
+  router.get('/session-incidents', bookingAvailable, booking?.incidents ?? (() => {}));
+  router.post('/sessions/:sessionId/incidents', bookingAvailable, mutation, json, booking?.reportIncident ?? (() => {}));
   router.get('/session-credits', bookingAvailable, booking?.credits ?? (() => {}));
   router.post('/ai/chat', aiAvailable, mutation, json, ai?.chat ?? (() => {}));
   return router;

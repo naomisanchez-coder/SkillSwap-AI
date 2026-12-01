@@ -58,6 +58,14 @@ export function createBookingController(service) {
       response.set('Cache-Control', 'no-store').status(201).json({ review: await service.review(
         request.auth.user.id, request.params.sessionId, request.body) });
     },
+    async incidents(request, response) {
+      response.set('Cache-Control', 'no-store').status(200).json({ incidents: await service.incidents(
+        request.auth.user.id) });
+    },
+    async reportIncident(request, response) {
+      response.set('Cache-Control', 'no-store').status(201).json({ incident: await service.reportIncident(
+        request.auth.user.id, request.params.sessionId, request.body) });
+    },
     async credits(request, response) {
       response.set('Cache-Control', 'no-store').status(200).json({ credits: await service.credits(request.auth.user.id) });
     },

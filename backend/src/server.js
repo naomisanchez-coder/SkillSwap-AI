@@ -125,7 +125,11 @@ try {
   const privateStorage = storageConfig ? (storageConfig.readOnlyRoot ? createLayeredPrivateStorage(storageConfig) : createLocalPrivateStorage(storageConfig)) : null;
   const [detailsMigration] = await database.execute(
     "SELECT 1 present FROM schema_migrations WHERE version='009_mentor_application_details' LIMIT 1", []);
-  if (privateStorage) mentorService = createMentorService(createMentorRepository(database, { detailsAvailable: detailsMigration.length === 1 }),
+  const [operationsMigration] = await database.execute(
+    "SELECT 1 present FROM schema_migrations WHERE version='011_operations_safety' LIMIT 1", []);
+  const operationsAvailable = operationsMigration.length === 1;
+  if (privateStorage) mentorService = createMentorService(createMentorRepository(database, {
+    detailsAvailable: detailsMigration.length === 1, operationsAvailable }),
     privateStorage, {
       onCleanupFailure(event) { console.warn(`private_storage: ${event}`); },
     });
@@ -136,9 +140,9 @@ try {
   const [bookingMigration] = await database.execute(
     "SELECT 1 present FROM schema_migrations WHERE version='007_sessions_booking_credits' LIMIT 1", []);
   if (bookingMigration.length === 1) bookingService = createBookingService(createBookingRepository(database,
-    { levelsAvailable: levelMigration.length === 1 }));
+    { levelsAvailable: levelMigration.length === 1, operationsAvailable }));
   if (privateStorage && levelMigration.length === 1) adminService = createAdminService(
-    createAdminRepository(database), createPrivateFileReader(privateStorage));
+    createAdminRepository(database, { operationsAvailable }), createPrivateFileReader(privateStorage));
   const aiDiagnostics = createAiDiagnostics(process.env);
   aiService = createConfiguredAiService(process.env, {
     repository: createAiRepository(database),
