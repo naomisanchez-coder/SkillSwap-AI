@@ -8,15 +8,16 @@ function timestamp(value) {
 function application(row) {
   return { id: row.id, applicant: { id: row.user_id, firstName: row.first_name, lastName: row.last_name,
     career: row.career, cycle: Number(row.cycle) }, skill: { id: row.skill_id, code: row.code, name: row.skill_name },
-  status: row.status, submittedAt: timestamp(row.submitted_at), documents: {
+  status: row.observation_open ? 'OBSERVATION' : row.status, submittedAt: timestamp(row.submitted_at), documents: {
     certificate: Boolean(row.has_certificate), portfolio: Boolean(row.has_portfolio),
   }, portfolioUrlAvailable: Boolean(row.portfolio_url), declaredLevel: row.declared_level ?? null,
   experience: row.experience ?? null, topics: row.topics ?? null,
   decidedAt: row.decided_at ? timestamp(row.decided_at) : null,
-  decision: row.decided_by ? { administratorId: row.decided_by, reason: row.decision_notes ?? null } : null };
+  decision: row.observation_open ? { administratorId: row.observation_admin, reason: row.observation_reason } :
+    row.decided_by ? { administratorId: row.decided_by, reason: row.decision_notes ?? null } : null };
 }
 
-export function createAdminRepository(database) {
+export function createAdminRepository(database, { operationsAvailable = false } = {}) {
   return Object.freeze({
     async dashboard() {
       const [[users]] = await database.execute(`SELECT
@@ -41,17 +42,29 @@ export function createAdminRepository(database) {
         FROM credit_transactions`, []);
       const byStatus = (rows, states) => ({ ...Object.fromEntries(states.map(state => [state.toLowerCase(), 0])),
         ...Object.fromEntries(rows.map(row => [row.status.toLowerCase(), Number(row.count)])) });
+      const [[incidentCounts]] = operationsAvailable ? await database.execute(`SELECT
+        SUM(status='OPEN') open_count,SUM(status='IN_REVIEW') review_count,
+        SUM(status IN ('RESOLVED','CLOSED')) closed_count FROM session_incidents`, []) : [[{}]];
       return { users: { students: Number(users.students), activeStudents: Number(users.active_students),
         administrators: Number(users.administrators), enabledMentors: Number(mentors.enabled) },
       mentorApplications: byStatus(applications, ['PENDING', 'APPROVED', 'REJECTED']), catalog: { activeSkills: Number(catalog.active_skills),
         activeOffers: Number(catalog.active_offers), pausedOffers: Number(catalog.paused_offers) },
       sessions: byStatus(sessions, ['UPCOMING', 'ACTIVE', 'AWAITING_VALIDATION', 'COMPLETED', 'CANCELLED']), credits: { movements: Number(credits.movements),
         initialGrants: Number(credits.initial_grants), mentorEarnings: Number(credits.mentor_earnings),
-        refunds: Number(credits.refunds) }, incidents: { available: false } };
+        refunds: Number(credits.refunds) }, incidents: operationsAvailable ? { available: true,
+          open: Number(incidentCounts.open_count ?? 0), inReview: Number(incidentCounts.review_count ?? 0),
+          closed: Number(incidentCounts.closed_count ?? 0) } : { available: false } };
     },
     async applications(filters) {
+      if (filters.status === 'OBSERVATION' && !operationsAvailable) throw new PublicError('SERVICE_UNAVAILABLE');
       const where = [], values = [];
-      if (filters.status) { where.push('ma.status=?'); values.push(filters.status); }
+      if (filters.status === 'OBSERVATION') where.push(`EXISTS(SELECT 1 FROM mentor_application_observations ox
+        WHERE ox.application_id=ma.id AND ox.status='OPEN')`);
+      else if (filters.status) {
+        where.push('ma.status=?'); values.push(filters.status);
+        if (filters.status === 'PENDING' && operationsAvailable) where.push(`NOT EXISTS(SELECT 1 FROM mentor_application_observations ox
+          WHERE ox.application_id=ma.id AND ox.status='OPEN')`);
+      }
       if (filters.skillId) { where.push('ma.skill_id=?'); values.push(filters.skillId); }
       if (filters.search) { where.push('(u.first_name LIKE ? OR u.last_name LIKE ? OR s.name LIKE ?)');
         const pattern = `%${filters.search.replace(/[\\%_]/g, '\\$&')}%`; values.push(pattern, pattern, pattern); }
@@ -59,6 +72,9 @@ export function createAdminRepository(database) {
       const [rows] = await database.execute(`SELECT ma.id,ma.user_id,ma.skill_id,ma.status,ma.submitted_at,
         ma.portfolio_url,ma.decided_at,ma.decided_by,ma.decision_notes,u.first_name,u.last_name,c.name career,p.cycle,
         s.code,s.name skill_name,md.declared_level,md.experience,md.topics,
+        ${operationsAvailable ? `EXISTS(SELECT 1 FROM mentor_application_observations ox WHERE ox.application_id=ma.id AND ox.status='OPEN') observation_open,
+        (SELECT ox.reason FROM mentor_application_observations ox WHERE ox.application_id=ma.id AND ox.status='OPEN' ORDER BY ox.created_at DESC LIMIT 1) observation_reason,
+        (SELECT ox.administrator_user_id FROM mentor_application_observations ox WHERE ox.application_id=ma.id AND ox.status='OPEN' ORDER BY ox.created_at DESC LIMIT 1) observation_admin,` : 'FALSE observation_open,NULL observation_reason,NULL observation_admin,'}
         EXISTS (SELECT 1 FROM mentor_application_documents d WHERE d.application_id=ma.id
           AND d.document_type='CERTIFICATE') has_certificate,
         EXISTS (SELECT 1 FROM mentor_application_documents d WHERE d.application_id=ma.id
@@ -74,6 +90,9 @@ export function createAdminRepository(database) {
       const [found] = await database.execute(`SELECT ma.id,ma.user_id,ma.skill_id,ma.status,ma.submitted_at,
           ma.portfolio_url,ma.decided_at,ma.decided_by,ma.decision_notes,u.first_name,u.last_name,c.name career,p.cycle,
           s.code,s.name skill_name,md.declared_level,md.experience,md.topics,
+          ${operationsAvailable ? `EXISTS(SELECT 1 FROM mentor_application_observations ox WHERE ox.application_id=ma.id AND ox.status='OPEN') observation_open,
+          (SELECT ox.reason FROM mentor_application_observations ox WHERE ox.application_id=ma.id AND ox.status='OPEN' ORDER BY ox.created_at DESC LIMIT 1) observation_reason,
+          (SELECT ox.administrator_user_id FROM mentor_application_observations ox WHERE ox.application_id=ma.id AND ox.status='OPEN' ORDER BY ox.created_at DESC LIMIT 1) observation_admin,` : 'FALSE observation_open,NULL observation_reason,NULL observation_admin,'}
           EXISTS (SELECT 1 FROM mentor_application_documents d WHERE d.application_id=ma.id AND d.document_type='CERTIFICATE') has_certificate,
           EXISTS (SELECT 1 FROM mentor_application_documents d WHERE d.application_id=ma.id AND d.document_type='PORTFOLIO') has_portfolio
           FROM mentor_applications ma JOIN users u ON u.id=ma.user_id JOIN student_profiles p ON p.user_id=ma.user_id
@@ -112,6 +131,18 @@ export function createAdminRepository(database) {
         if (current.status !== 'PENDING' || (decision === 'APPROVED' && !current.has_certificate)) {
           throw new PublicError('CONFLICT');
         }
+        if (operationsAvailable) {
+          const [open] = await tx.execute(`SELECT id FROM mentor_application_observations
+            WHERE application_id=? AND status='OPEN' FOR UPDATE`, [applicationId]);
+          if (open.length) throw new PublicError('CONFLICT');
+          if (decision === 'OBSERVATION') {
+            await tx.execute(`INSERT INTO mentor_application_observations
+              (id,application_id,administrator_user_id,reason) VALUES (?,?,?,?)`,
+            [eventId, applicationId, adminId, reason]);
+            return { id: applicationId, applicantId: current.user_id, skillId: current.skill_id,
+              status: 'OBSERVATION', decidedBy: adminId, reason };
+          }
+        } else if (decision === 'OBSERVATION') throw new PublicError('SERVICE_UNAVAILABLE');
         await tx.execute(`UPDATE mentor_applications SET status=?,decided_at=UTC_TIMESTAMP(6),decided_by=?,
           decision_notes=? WHERE id=? AND status='PENDING'`, [decision, adminId, reason, applicationId]);
         await tx.execute(`INSERT INTO mentor_application_events
@@ -184,6 +215,9 @@ export function createAdminRepository(database) {
         (SELECT COUNT(*) FROM mentoring_sessions WHERE mentor_user_id=?) mentor_sessions,
         (SELECT COUNT(*) FROM mentor_offers WHERE mentor_user_id=? AND status='ACTIVE') active_offers`, [userId, userId, userId]);
       const row = rows[0];
+      const [statusEvents] = operationsAvailable ? await database.execute(`SELECT id,administrator_user_id,
+        from_status,to_status,reason,created_at FROM account_status_events WHERE user_id=?
+        ORDER BY created_at DESC,id DESC LIMIT 100`, [userId]) : [[]];
       return { id: row.id, firstName: row.first_name, lastName: row.last_name, email: row.email,
         role: row.role.toLowerCase(), status: row.status, emailVerified: Boolean(row.email_verified_at),
         career: row.career ? { code: row.career_code, name: row.career } : null,
@@ -193,7 +227,34 @@ export function createAdminRepository(database) {
           id: item.id, status: item.status, skill: { id: item.skill_id, code: item.code, name: item.name },
           submittedAt: timestamp(item.submitted_at), decidedAt: item.decided_at ? timestamp(item.decided_at) : null })),
         activity: { studentSessions: Number(activity.student_sessions), mentorSessions: Number(activity.mentor_sessions),
-          activeOffers: Number(activity.active_offers) } };
+          activeOffers: Number(activity.active_offers) }, statusHistory: statusEvents.map(event => ({
+          id: event.id, administratorId: event.administrator_user_id, fromStatus: event.from_status,
+          toStatus: event.to_status, reason: event.reason, occurredAt: timestamp(event.created_at),
+        })) };
+    },
+    changeUserStatus(adminId, userId, status, reason, eventId) {
+      if (!operationsAvailable) throw new PublicError('SERVICE_UNAVAILABLE');
+      return database.transaction(async tx => {
+        if (adminId === userId) throw new PublicError('FORBIDDEN');
+        const [rows] = await tx.execute('SELECT id,role,status FROM users WHERE id=? FOR UPDATE', [userId]);
+        if (rows.length !== 1 || rows[0].role === 'ADMIN') throw new PublicError('FORBIDDEN');
+        const current = rows[0].status;
+        if (current === status) return { id: userId, status, changed: false };
+        if (!((current === 'ACTIVE' && status === 'SUSPENDED') || (current === 'SUSPENDED' && status === 'ACTIVE'))) {
+          throw new PublicError('CONFLICT');
+        }
+        await tx.execute('UPDATE users SET status=? WHERE id=? AND status=?', [status, userId, current]);
+        if (status === 'SUSPENDED') {
+          await tx.execute(`UPDATE auth_sessions SET revoked_at=COALESCE(revoked_at,UTC_TIMESTAMP(6))
+            WHERE user_id=? AND revoked_at IS NULL`, [userId]);
+          await tx.execute("UPDATE mentor_offers SET status='PAUSED' WHERE mentor_user_id=? AND status='ACTIVE'", [userId]);
+          await tx.execute('UPDATE mentor_availability SET is_active=FALSE WHERE mentor_user_id=? AND is_active=TRUE', [userId]);
+        }
+        await tx.execute(`INSERT INTO account_status_events
+          (id,user_id,administrator_user_id,from_status,to_status,reason) VALUES (?,?,?,?,?,?)`,
+        [eventId, userId, adminId, current, status, reason]);
+        return { id: userId, status, changed: true, previousStatus: current, reason };
+      });
     },
     async offers(filters) {
       const where = [], values = [];
@@ -259,6 +320,95 @@ export function createAdminRepository(database) {
           type: row.event_type, fromStatus: row.from_status ?? null, toStatus: row.to_status ?? null,
           occurredAt: timestamp(row.created_at) })) };
     },
+    async incidents(filters) {
+      if (!operationsAvailable) throw new PublicError('SERVICE_UNAVAILABLE');
+      const values = []; let where = '';
+      if (filters.status) { where = 'WHERE i.status=?'; values.push(filters.status); }
+      values.push(filters.limit, filters.offset);
+      const [rows] = await database.execute(`SELECT i.id,i.session_id,i.reporter_user_id,i.category,i.reason,
+        i.status,i.previous_session_status,i.reviewed_by,i.reviewed_at,i.resolution,i.resolution_reason,
+        i.resolved_by,i.resolved_at,i.created_at FROM session_incidents i ${where}
+        ORDER BY i.created_at DESC,i.id DESC LIMIT ? OFFSET ?`, values);
+      return rows.map(row => ({ id: row.id, sessionId: row.session_id, reporterId: row.reporter_user_id,
+        category: row.category, reason: row.reason, status: row.status, previousSessionStatus: row.previous_session_status,
+        reviewedBy: row.reviewed_by ?? null, reviewedAt: row.reviewed_at ? timestamp(row.reviewed_at) : null,
+        resolution: row.resolution ?? null, resolutionReason: row.resolution_reason ?? null,
+        resolvedBy: row.resolved_by ?? null, resolvedAt: row.resolved_at ? timestamp(row.resolved_at) : null,
+        createdAt: timestamp(row.created_at) }));
+    },
+    async incident(incidentId) {
+      if (!operationsAvailable) throw new PublicError('SERVICE_UNAVAILABLE');
+      const items = await this.incidents({ status: null, limit: 100, offset: 0 });
+      const item = items.find(value => value.id === incidentId);
+      if (!item) throw new PublicError('FORBIDDEN');
+      const [events] = await database.execute(`SELECT id,actor_user_id,event_type,from_status,to_status,notes,created_at
+        FROM session_incident_events WHERE incident_id=? ORDER BY created_at,id`, [incidentId]);
+      return { ...item, events: events.map(row => ({ id: row.id, actorId: row.actor_user_id,
+        type: row.event_type, fromStatus: row.from_status ?? null, toStatus: row.to_status,
+        reason: row.notes ?? null, occurredAt: timestamp(row.created_at) })) };
+    },
+    reviewIncident(adminId, incidentId, eventId) {
+      if (!operationsAvailable) throw new PublicError('SERVICE_UNAVAILABLE');
+      return database.transaction(async tx => {
+        const [rows] = await tx.execute('SELECT id,status,reviewed_by,reviewed_at FROM session_incidents WHERE id=? FOR UPDATE', [incidentId]);
+        if (rows.length !== 1) throw new PublicError('FORBIDDEN');
+        if (rows[0].status === 'IN_REVIEW') return { id: incidentId, status: 'IN_REVIEW', reviewedBy: rows[0].reviewed_by, reviewedAt: timestamp(rows[0].reviewed_at) };
+        if (rows[0].status !== 'OPEN') throw new PublicError('CONFLICT');
+        await tx.execute(`UPDATE session_incidents SET status='IN_REVIEW',reviewed_by=?,reviewed_at=UTC_TIMESTAMP(6)
+          WHERE id=? AND status='OPEN'`, [adminId, incidentId]);
+        await tx.execute(`INSERT INTO session_incident_events
+          (id,incident_id,actor_user_id,event_type,from_status,to_status) VALUES (?,?,?,'REVIEWED','OPEN','IN_REVIEW')`,
+        [eventId, incidentId, adminId]);
+        const [[stored]] = await tx.execute('SELECT reviewed_at FROM session_incidents WHERE id=?', [incidentId]);
+        return { id: incidentId, status: 'IN_REVIEW', reviewedBy: adminId, reviewedAt: timestamp(stored.reviewed_at) };
+      });
+    },
+    resolveIncident(adminId, incidentId, resolution, reason, ids) {
+      if (!operationsAvailable) throw new PublicError('SERVICE_UNAVAILABLE');
+      return database.transaction(async tx => {
+        const [rows] = await tx.execute(`SELECT i.*,s.student_user_id,s.mentor_user_id,s.credit_cost
+          FROM session_incidents i JOIN mentoring_sessions s ON s.id=i.session_id WHERE i.id=? FOR UPDATE`, [incidentId]);
+        if (rows.length !== 1) throw new PublicError('FORBIDDEN');
+        const incident = rows[0];
+        const [holds] = await tx.execute(`SELECT status,refund_transaction_id,settlement_transaction_id
+          FROM session_credit_holds WHERE session_id=? FOR UPDATE`, [incident.session_id]);
+        if (['RESOLVED', 'CLOSED'].includes(incident.status)) return { id: incidentId,
+          sessionId: incident.session_id, status: incident.status, resolution: incident.resolution,
+          reason: incident.resolution_reason, heldAmount: Number(incident.credit_cost),
+          refundedAmount: incident.resolution === 'REFUND' ? Number(incident.credit_cost) : 0,
+          settledAmount: incident.resolution === 'RELEASE' ? Number(incident.credit_cost) : 0,
+          movement: holds[0]?.refund_transaction_id ? { id: holds[0].refund_transaction_id,
+            reference: `session:${incident.session_id}:incident-refund` } :
+            holds[0]?.settlement_transaction_id ? { id: holds[0].settlement_transaction_id,
+              reference: `session:${incident.session_id}:incident-release` } : null };
+        if (holds.length !== 1 || holds[0].status !== 'HELD') throw new PublicError('CONFLICT');
+        if (resolution === 'REFUND') {
+          await tx.execute(`INSERT INTO credit_transactions
+            (id,user_id,amount,reason,operation_reference) VALUES (?,?,?,'SESSION_REFUND',?)`,
+          [ids.transactionId, incident.student_user_id, incident.credit_cost, `session:${incident.session_id}:incident-refund`]);
+          await tx.execute(`UPDATE session_credit_holds SET status='REFUNDED',refund_transaction_id=?,refunded_at=UTC_TIMESTAMP(6)
+            WHERE session_id=? AND status='HELD'`, [ids.transactionId, incident.session_id]);
+        } else if (resolution === 'RELEASE') {
+          await tx.execute(`INSERT INTO credit_transactions
+            (id,user_id,amount,reason,operation_reference) VALUES (?,?,?,'SESSION_EARNING',?)`,
+          [ids.transactionId, incident.mentor_user_id, incident.credit_cost, `session:${incident.session_id}:incident-release`]);
+          await tx.execute(`UPDATE session_credit_holds SET status='SETTLED',settlement_transaction_id=?,settled_at=UTC_TIMESTAMP(6)
+            WHERE session_id=? AND status='HELD'`, [ids.transactionId, incident.session_id]);
+        }
+        const status = resolution === 'NO_ADJUSTMENT' ? 'CLOSED' : 'RESOLVED';
+        await tx.execute(`UPDATE session_incidents SET status=?,active_marker=NULL,resolution=?,resolution_reason=?,
+          resolved_by=?,resolved_at=UTC_TIMESTAMP(6) WHERE id=? AND active_marker=TRUE`,
+        [status, resolution, reason, adminId, incidentId]);
+        await tx.execute(`INSERT INTO session_incident_events
+          (id,incident_id,actor_user_id,event_type,from_status,to_status,notes) VALUES (?,?,?,'RESOLVED',?,?,?)`,
+        [ids.eventId, incidentId, adminId, incident.status, status, reason]);
+        return { id: incidentId, sessionId: incident.session_id, status, resolution, reason,
+          heldAmount: Number(incident.credit_cost), refundedAmount: resolution === 'REFUND' ? Number(incident.credit_cost) : 0,
+          settledAmount: resolution === 'RELEASE' ? Number(incident.credit_cost) : 0,
+          movement: resolution === 'NO_ADJUSTMENT' ? null : { id: ids.transactionId,
+            reference: `session:${incident.session_id}:incident-${resolution === 'REFUND' ? 'refund' : 'release'}` } };
+      });
+    },
     async credits(filters) {
       const where = [], values = [];
       if (filters.userId) { where.push('ct.user_id=?'); values.push(filters.userId); }
@@ -274,6 +424,9 @@ export function createAdminRepository(database) {
         sessionId: row.session_id ?? null, holdStatus: row.hold_status ?? null, occurredAt: timestamp(row.created_at) }));
     },
     async audit(filters) {
+      if (!operationsAvailable && ['INCIDENT', 'ACCOUNT'].includes(filters.scope)) {
+        throw new PublicError('SERVICE_UNAVAILABLE');
+      }
       const sources = [];
       const values = [];
       if (!filters.scope || filters.scope === 'MENTOR_APPLICATION') {
@@ -286,6 +439,18 @@ export function createAdminRepository(database) {
         sources.push(`SELECT 'SESSION' scope,id,session_id resource_id,actor_user_id,
           event_type,from_status,to_status,NULL notes,created_at FROM mentoring_session_events
           ${filters.actorId ? 'WHERE actor_user_id=?' : ''}`);
+        if (filters.actorId) values.push(filters.actorId);
+      }
+      if (operationsAvailable && (!filters.scope || filters.scope === 'INCIDENT')) {
+        sources.push(`SELECT 'INCIDENT' scope,id,incident_id resource_id,actor_user_id,
+          event_type,from_status,to_status,notes,created_at FROM session_incident_events
+          ${filters.actorId ? 'WHERE actor_user_id=?' : ''}`);
+        if (filters.actorId) values.push(filters.actorId);
+      }
+      if (operationsAvailable && (!filters.scope || filters.scope === 'ACCOUNT')) {
+        sources.push(`SELECT 'ACCOUNT' scope,id,user_id resource_id,administrator_user_id actor_user_id,
+          'STATUS_CHANGED' event_type,from_status,to_status,reason notes,created_at FROM account_status_events
+          ${filters.actorId ? 'WHERE administrator_user_id=?' : ''}`);
         if (filters.actorId) values.push(filters.actorId);
       }
       values.push(filters.limit, filters.offset);

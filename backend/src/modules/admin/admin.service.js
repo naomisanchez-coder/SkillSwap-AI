@@ -35,7 +35,7 @@ function applicationQuery(query) {
   if (!query || typeof query !== 'object' || Array.isArray(query) || Object.keys(query).some(key => !allowed.includes(key)) ||
       Object.values(query).some(Array.isArray)) throw new PublicError('VALIDATION_ERROR', { query: 'Usa únicamente filtros permitidos.' });
   const requestedStatus = query.status === undefined ? 'PENDING' : String(query.status).toUpperCase();
-  if (!['ALL', 'PENDING', 'APPROVED', 'REJECTED'].includes(requestedStatus)) throw new PublicError('VALIDATION_ERROR', { status: 'Selecciona un estado válido.' });
+  if (!['ALL', 'PENDING', 'APPROVED', 'REJECTED', 'OBSERVATION'].includes(requestedStatus)) throw new PublicError('VALIDATION_ERROR', { status: 'Selecciona un estado válido.' });
   const search = query.search === undefined ? null : String(query.search).trim();
   if (search !== null && (search.length < 2 || search.length > 80 || /[\u0000-\u001f\u007f]/.test(search))) throw new PublicError('VALIDATION_ERROR', { search: 'Busca entre 2 y 80 caracteres.' });
   return { limit: boundedInteger(query.limit, 'limit', 20, 50), offset: boundedInteger(query.offset, 'offset', 0, 10000),
@@ -97,8 +97,8 @@ export function createAdminService(repository, readPrivateFile) {
     decide(adminId, applicationId, body) {
       exact(body, ['decision', 'reason']);
       const decision = typeof body.decision === 'string' ? body.decision.toUpperCase() : '';
-      if (!['APPROVED', 'REJECTED'].includes(decision)) {
-        throw new PublicError('VALIDATION_ERROR', { decision: 'Selecciona APPROVED o REJECTED.' });
+      if (!['APPROVED', 'REJECTED', 'OBSERVATION'].includes(decision)) {
+        throw new PublicError('VALIDATION_ERROR', { decision: 'Selecciona APPROVED, REJECTED u OBSERVATION.' });
       }
       return repository.decide(adminId, identifier(applicationId, 'applicationId'), decision,
         reason(body.reason), randomUUID());
@@ -112,11 +112,31 @@ export function createAdminService(repository, readPrivateFile) {
     },
     users(query) { return repository.users(userQuery(query)); },
     user(userId) { return repository.user(identifier(userId, 'userId')); },
+    changeUserStatus(adminId, userId, body) {
+      exact(body, ['status', 'reason']);
+      const status = typeof body.status === 'string' ? body.status.toUpperCase() : '';
+      if (!['ACTIVE', 'SUSPENDED'].includes(status)) throw new PublicError('VALIDATION_ERROR', { status: 'Selecciona ACTIVE o SUSPENDED.' });
+      return repository.changeUserStatus(adminId, identifier(userId, 'userId'), status, reason(body.reason), randomUUID());
+    },
     offers(query) { return repository.offers(listQuery(query, { status: ['ACTIVE', 'PAUSED'], mentorId: 'uuid' })); },
     availability(query) { return repository.availability(listQuery(query, { mentorId: 'uuid' })); },
     sessions(query) { return repository.sessions(listQuery(query, { status: ['UPCOMING', 'ACTIVE', 'AWAITING_VALIDATION', 'COMPLETED', 'CANCELLED'], userId: 'uuid' })); },
     session(sessionId) { return repository.session(identifier(sessionId, 'sessionId')); },
+    incidents(query) { return repository.incidents(listQuery(query, { status: ['OPEN', 'IN_REVIEW', 'RESOLVED', 'CLOSED'] })); },
+    incident(incidentId) { return repository.incident(identifier(incidentId, 'incidentId')); },
+    reviewIncident(adminId, incidentId, body) {
+      exact(body, []); return repository.reviewIncident(adminId, identifier(incidentId, 'incidentId'), randomUUID());
+    },
+    resolveIncident(adminId, incidentId, body) {
+      exact(body, ['resolution', 'reason']);
+      const resolution = typeof body.resolution === 'string' ? body.resolution.toUpperCase() : '';
+      if (!['REFUND', 'RELEASE', 'NO_ADJUSTMENT'].includes(resolution)) throw new PublicError('VALIDATION_ERROR', { resolution: 'Selecciona una resolución válida.' });
+      return repository.resolveIncident(adminId, identifier(incidentId, 'incidentId'), resolution,
+        reason(body.reason), { transactionId: randomUUID(), eventId: randomUUID() });
+    },
     credits(query) { return repository.credits(listQuery(query, { userId: 'uuid', reason: ['INITIAL_EMAIL_VERIFICATION', 'SESSION_HOLD', 'SESSION_EARNING', 'SESSION_REFUND'] })); },
-    audit(query) { return repository.audit(listQuery(query, { scope: ['MENTOR_APPLICATION', 'SESSION'], actorId: 'uuid' })); },
+    audit(query) { return repository.audit(listQuery(query, {
+      scope: ['MENTOR_APPLICATION', 'SESSION', 'INCIDENT', 'ACCOUNT'], actorId: 'uuid',
+    })); },
   });
 }

@@ -35,6 +35,10 @@ export function createAdminController(service) {
     async user(request, response) {
       response.set('Cache-Control', 'no-store').status(200).json({ user: await service.user(request.params.userId) });
     },
+    async changeUserStatus(request, response) {
+      response.set('Cache-Control', 'no-store').status(200).json({ user: await service.changeUserStatus(
+        request.auth.user.id, request.params.userId, request.body) });
+    },
     async offers(request, response) {
       response.set('Cache-Control', 'no-store').status(200).json({ offers: await service.offers(request.query) });
     },
@@ -46,6 +50,20 @@ export function createAdminController(service) {
     },
     async session(request, response) {
       response.set('Cache-Control', 'no-store').status(200).json({ session: await service.session(request.params.sessionId) });
+    },
+    async incidents(request, response) {
+      response.set('Cache-Control', 'no-store').status(200).json({ incidents: await service.incidents(request.query) });
+    },
+    async incident(request, response) {
+      response.set('Cache-Control', 'no-store').status(200).json({ incident: await service.incident(request.params.incidentId) });
+    },
+    async reviewIncident(request, response) {
+      response.set('Cache-Control', 'no-store').status(200).json({ incident: await service.reviewIncident(
+        request.auth.user.id, request.params.incidentId, request.body) });
+    },
+    async resolveIncident(request, response) {
+      response.set('Cache-Control', 'no-store').status(200).json({ incident: await service.resolveIncident(
+        request.auth.user.id, request.params.incidentId, request.body) });
     },
     async credits(request, response) {
       response.set('Cache-Control', 'no-store').status(200).json({ transactions: await service.credits(request.query) });
