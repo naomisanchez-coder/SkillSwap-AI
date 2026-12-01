@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { checkMigrationPrivileges, latestMigration, parseMigrationArguments, readMigration,
+import { checkMigrationPrivileges, parseMigrationArguments, readMigration,
   readMigrations } from '../database/migrate.js';
 import { INITIAL_VERIFICATION_CREDITS } from '../src/modules/auth/credit-policy.js';
 
@@ -8,7 +8,7 @@ const schemaGrant = { grant: 'GRANT SELECT, INSERT, CREATE, REFERENCES ON `skill
 const creditAlter = { grant: 'GRANT ALTER ON `skillswap_ai_test_auth`.`credit_transactions` TO `migrator`@`127.0.0.1`' };
 
 test('010 conserva concesiones historicas y habilita exactamente la politica vigente', async () => {
-  const migrations = await readMigrations(latestMigration);
+  const migrations = await readMigrations('010_initial_credit_policy');
   const migration = migrations.at(-1);
   assert.equal(migration.version, '010_initial_credit_policy');
   assert.equal(migration.checksum, '488ddab912480f496f68a3a28eeaca79f97a0cad5f29895b3058568b6d072757');

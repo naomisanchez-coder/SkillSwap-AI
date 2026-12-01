@@ -3,12 +3,12 @@ import assert from 'node:assert/strict';
 import { validateMentorDetails } from '../src/modules/student/mentor-details.validation.js';
 import { createMentorService } from '../src/modules/student/mentor.service.js';
 import { createMentorRepository } from '../src/modules/student/mentor.repository.js';
-import { readMigration, readMigrations, latestMigration } from '../database/migrate.js';
+import { readMigration, readMigrations } from '../database/migrate.js';
 const applicationId = '123e4567-e89b-42d3-a456-426614174000';
 const details = { declaredLevel: 'Avanzado', experience: 'Experiencia de prueba\nSegunda línea', topics: 'Temas de prueba' };
 
 test('009 incremental: una tabla nueva, sin DDL destructivo, datos ficticios ni cambios en aprobaciones', async () => {
-  const migrations = await readMigrations(latestMigration);
+  const migrations = await readMigrations('010_initial_credit_policy');
   assert.equal(migrations.length, 10);
   assert.equal(migrations[8].version, '009_mentor_application_details');
   const migration = await readMigration('009_mentor_application_details');
