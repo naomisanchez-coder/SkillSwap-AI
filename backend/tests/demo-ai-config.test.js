@@ -39,3 +39,21 @@ test('lector de override: ausente conserva configuración; rechaza permisos abie
     await chmod(file, 0o600); await writeFile(file, 'SMTP_ENABLED=false\n'); await assert.rejects(readLocalAiOverride(file), /solo admite/);
   } finally { await unlink(file).catch(() => {}); await rmdir(root); }
 });
+
+test('arranque LAN acepta solo una IPv4 privada realmente asignada al Mac', async () => {
+  const { resolveLanHost } = await import('../scripts/start-integrated-demo.js');
+  const interfaces = { en0: [{ family: 'IPv4', internal: false, address: '192.168.1.14' }],
+    lo0: [{ family: 'IPv4', internal: true, address: '127.0.0.1' }] };
+  assert.equal(resolveLanHost(undefined, interfaces), '127.0.0.1');
+  assert.equal(resolveLanHost('--lan=192.168.1.14', interfaces), '192.168.1.14');
+  for (const value of ['--lan', '--lan=192.168.1.99', '--lan=8.8.8.8', '--lan=127.0.0.1', '--lan=bad']) {
+    assert.throws(() => resolveLanHost(value, interfaces));
+  }
+});
+
+test('configuración demo no monta la misma raíz privada como lectura y escritura', async () => {
+  const { readDemoConfig } = await import('../scripts/start-integrated-demo.js');
+  const config = await readDemoConfig(new URL('../', import.meta.url).pathname);
+  assert.equal(config.PRIVATE_STORAGE_READ_ONLY_ROOT, undefined);
+  assert.match(config.PRIVATE_STORAGE_ROOT, /\.private-storage\/demo$/);
+});

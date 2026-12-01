@@ -45,3 +45,28 @@ node --env-file=.env.ai.local --env-file=.env.demo.local src/server.js
 ```
 
 Sin autorización de envío, no cargar una activación SMTP; el servidor conserva el transporte real deshabilitado. React utilizará posteriormente `http://localhost:4000`, pero la integración y validación visual del frontend siguen pendientes en `develop`.
+
+## Prueba temporal desde otra laptop en la LAN
+
+El modo normal permanece limitado a `127.0.0.1`. Para una red privada confiable se debe indicar una IPv4 RFC1918 asignada actualmente al Mac:
+
+```sh
+npm run demo:start -- --lan=192.168.1.14
+```
+
+El lanzador rechaza direcciones públicas, loopback, direcciones privadas no asignadas y argumentos incompletos. La opción es reversible: al detener el proceso no queda ningún servicio escuchando y no modifica firewall, router, MySQL ni archivos privados. SMTP continúa deshabilitado salvo autorización independiente.
+
+En Windows, Vite debe actuar como proxy del mismo origen para conservar la cookie `HttpOnly` y `SameSite=Lax`:
+
+```ts
+server: {
+  proxy: {
+    '/api': {
+      target: 'http://192.168.1.14:4000',
+      changeOrigin: true,
+    },
+  },
+}
+```
+
+React consume rutas relativas `/api/...` con `credentials: 'include'`. El origen del navegador sigue siendo `http://localhost:5173`, que es el único origen CORS autorizado en este perfil. Las mutaciones conservan `X-CSRF-Token`; no se desactiva CSRF ni se cambia la cookie. Windows y el Mac deben estar en la misma red sin aislamiento de clientes, y el firewall de macOS debe permitir temporalmente Node en la red privada. La conectividad solo se considera confirmada después de probarla desde la laptop Windows.
