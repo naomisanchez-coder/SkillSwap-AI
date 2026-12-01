@@ -40,7 +40,9 @@ export function createMentorService(repository, storage, { onCleanupFailure = ()
         portfolio: { required: false, accepted: ['https-url', 'application/pdf'], maximumFileBytes: 5 * 1024 * 1024 },
         photo: { required: false, mediaTypes: ['image/jpeg', 'image/png', 'image/webp'],
           maximumBytes: 2 * 1024 * 1024 },
-        applicationStatuses: ['PENDING', 'APPROVED', 'REJECTED'] };
+        applicationStatuses: repository.operationsAvailable
+          ? ['PENDING', 'OBSERVATION', 'APPROVED', 'REJECTED']
+          : ['PENDING', 'APPROVED', 'REJECTED'] };
     },
     catalog() { return repository.catalog(); },
     ownSkills(userId) { return repository.ownSkills(userId); },

@@ -17,16 +17,17 @@ async function applicationRow(tx, userId, applicationId, lock = false) {
 
 function publicApplication(row) {
   return { id: row.id, skillId: row.skill_id, skill: row.skill, skillCode: row.skill_code,
-    status: row.status, portfolioUrl: row.portfolio_url ?? null, declaredLevel: row.declared_level ?? null,
+    status: row.observation_open ? 'OBSERVATION' : row.status, portfolioUrl: row.portfolio_url ?? null, declaredLevel: row.declared_level ?? null,
     experience: row.experience ?? null, topics: row.topics ?? null,
     submittedAt: row.submitted_at, updatedAt: row.updated_at,
-    decidedAt: row.decided_at ?? null, decisionNotes: row.decision_notes ?? null,
+    decidedAt: row.decided_at ?? null, decisionNotes: row.observation_reason ?? row.decision_notes ?? null,
     certificateAttached: Boolean(row.certificate_attached), portfolioAttached: Boolean(row.portfolio_attached) };
 }
 
-export function createMentorRepository(database, { detailsAvailable = false } = {}) {
+export function createMentorRepository(database, { detailsAvailable = false, operationsAvailable = false } = {}) {
   return Object.freeze({
     detailsAvailable,
+    operationsAvailable,
     async catalog() {
       const [rows] = await database.execute(`SELECT id,code,name,category FROM skill_catalog
         WHERE is_active=TRUE ORDER BY name,id`, []);
@@ -65,6 +66,8 @@ export function createMentorRepository(database, { detailsAvailable = false } = 
     },
     async applications(userId) {
       const [rows] = await database.execute(`SELECT ma.*,s.name skill,s.code skill_code,${detailsAvailable ? 'md.declared_level,md.experience,md.topics,' : ''}
+          ${operationsAvailable ? `EXISTS(SELECT 1 FROM mentor_application_observations o WHERE o.application_id=ma.id AND o.status='OPEN') observation_open,
+          (SELECT o.reason FROM mentor_application_observations o WHERE o.application_id=ma.id AND o.status='OPEN' ORDER BY o.created_at DESC LIMIT 1) observation_reason,` : 'FALSE observation_open,NULL observation_reason,'}
           EXISTS(SELECT 1 FROM mentor_application_documents d WHERE d.application_id=ma.id
             AND d.document_type='CERTIFICATE') certificate_attached,
           EXISTS(SELECT 1 FROM mentor_application_documents d WHERE d.application_id=ma.id
@@ -140,16 +143,21 @@ export function createMentorRepository(database, { detailsAvailable = false } = 
     async resubmit(userId, applicationId, eventId) {
       return database.transaction(async tx => {
         const application = await applicationRow(tx, userId, applicationId, true);
-        if (application.status !== 'REJECTED') throw new PublicError('CONFLICT');
+        const [observations] = operationsAvailable ? await tx.execute(`SELECT id FROM mentor_application_observations
+          WHERE application_id=? AND status='OPEN' FOR UPDATE`, [applicationId]) : [[]];
+        if (application.status !== 'REJECTED' && observations.length !== 1) throw new PublicError('CONFLICT');
         const [certificate] = await tx.execute(`SELECT 1 present FROM mentor_application_documents d
           JOIN private_files f ON f.id=d.file_id AND f.status='READY'
           WHERE d.application_id=? AND d.document_type='CERTIFICATE'`, [applicationId]);
         if (certificate.length !== 1) throw new PublicError('CONFLICT');
         await tx.execute(`UPDATE mentor_applications SET status='PENDING',submitted_at=UTC_TIMESTAMP(6),
           decided_at=NULL,decided_by=NULL,decision_notes=NULL WHERE id=?`, [applicationId]);
+        if (observations.length) await tx.execute(`UPDATE mentor_application_observations
+          SET status='ADDRESSED',addressed_at=UTC_TIMESTAMP(6) WHERE id=? AND status='OPEN'`, [observations[0].id]);
         await tx.execute(`INSERT INTO mentor_application_events
           (id,application_id,actor_user_id,event_type,from_status,to_status)
-          VALUES (?,?,?,'RESUBMITTED','REJECTED','PENDING')`, [eventId, applicationId, userId]);
+          VALUES (?,?,?,'RESUBMITTED',?,'PENDING')`, [eventId, applicationId, userId,
+          application.status === 'REJECTED' ? 'REJECTED' : 'PENDING']);
         return { id: applicationId, status: 'PENDING' };
       });
     },
