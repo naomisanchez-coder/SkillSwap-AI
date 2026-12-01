@@ -19,6 +19,7 @@ function publicSession(row) {
     actor: row.cancellation_actor_role.toLowerCase(), classification: row.cancellation_classification.toLowerCase(),
     heldAmount: Number(row.cancellation_held), refundedAmount: Number(row.cancellation_refunded),
     settledAmount: Number(row.cancellation_settled), reason: row.cancellation_reason ?? null,
+    result: Number(row.cancellation_refunded) > 0 ? 'REFUNDED' : 'SETTLED',
     movements: {
       refund: row.cancellation_refund_transaction_id ? { id: row.cancellation_refund_transaction_id,
         reference: `session:${row.id}:refund` } : null,

@@ -129,7 +129,7 @@ ADMIN:
 5. No exponer certificados, rutas privadas, correos, notas administrativas ni claves en vistas públicas.
 6. Mostrar las recomendaciones como parciales cuando `status` o la cobertura de evidencia lo indiquen.
 7. El chatbot orienta, pero no confirma reservas, créditos o cambios de perfil.
-8. Una cancelación devuelve `cancellation.actor`, `classification`, `heldAmount`, `refundedAmount`,
+8. Una cancelación devuelve `cancellation.actor`, `classification`, `result`, `heldAmount`, `refundedAmount`,
    `settledAmount`, `movements` y `cancelledAt`. React no calcula el umbral de 12 horas.
 9. Una sesión con incidencia activa conserva su estado histórico y expone `operationalStatus: "IN_REVIEW"`;
    las acciones incompatibles deben ocultarse hasta la resolución.

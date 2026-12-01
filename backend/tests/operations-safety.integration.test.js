@@ -65,6 +65,7 @@ test('real isolated 011 enforces cancellation boundaries, incidents, suspension 
     const result = await admin.resolveIncident(ids.admin, report.id, resolution,
       'Resolución administrativa sintética y auditada.', { transactionId: randomUUID(), eventId: randomUUID() });
     assert.equal(result.resolution, resolution);
+    assert.match(result.resolvedAt, /^\d{4}-\d{2}-\d{2}T/);
     return { report, result };
   }
 
@@ -141,8 +142,9 @@ test('real isolated 011 enforces cancellation boundaries, incidents, suspension 
     assert.equal((await booking.cancel(ids.student, early, operationIds())).cancellation.classification, 'early');
     const lateResult = await booking.cancel(ids.student, late, operationIds());
     assert.deepEqual({ classification: lateResult.cancellation.classification,
-      refunded: lateResult.cancellation.refundedAmount, settled: lateResult.cancellation.settledAmount },
-    { classification: 'late', refunded: 0, settled: 5 });
+      result: lateResult.cancellation.result, refunded: lateResult.cancellation.refundedAmount,
+      settled: lateResult.cancellation.settledAmount },
+    { classification: 'late', result: 'SETTLED', refunded: 0, settled: 5 });
     assert.equal((await booking.cancel(ids.mentor, mentorCancelled, operationIds())).cancellation.classification, 'mentor');
     const concurrentResults = await Promise.all([
       booking.cancel(ids.student, concurrent, operationIds()),

@@ -377,6 +377,7 @@ export function createAdminRepository(database, { operationsAvailable = false } 
           reason: incident.resolution_reason, heldAmount: Number(incident.credit_cost),
           refundedAmount: incident.resolution === 'REFUND' ? Number(incident.credit_cost) : 0,
           settledAmount: incident.resolution === 'RELEASE' ? Number(incident.credit_cost) : 0,
+          resolvedAt: timestamp(incident.resolved_at),
           movement: holds[0]?.refund_transaction_id ? { id: holds[0].refund_transaction_id,
             reference: `session:${incident.session_id}:incident-refund` } :
             holds[0]?.settlement_transaction_id ? { id: holds[0].settlement_transaction_id,
@@ -402,9 +403,11 @@ export function createAdminRepository(database, { operationsAvailable = false } 
         await tx.execute(`INSERT INTO session_incident_events
           (id,incident_id,actor_user_id,event_type,from_status,to_status,notes) VALUES (?,?,?,'RESOLVED',?,?,?)`,
         [ids.eventId, incidentId, adminId, incident.status, status, reason]);
+        const [[stored]] = await tx.execute('SELECT resolved_at FROM session_incidents WHERE id=?', [incidentId]);
         return { id: incidentId, sessionId: incident.session_id, status, resolution, reason,
           heldAmount: Number(incident.credit_cost), refundedAmount: resolution === 'REFUND' ? Number(incident.credit_cost) : 0,
           settledAmount: resolution === 'RELEASE' ? Number(incident.credit_cost) : 0,
+          resolvedAt: timestamp(stored.resolved_at),
           movement: resolution === 'NO_ADJUSTMENT' ? null : { id: ids.transactionId,
             reference: `session:${incident.session_id}:incident-${resolution === 'REFUND' ? 'refund' : 'release'}` } };
       });
