@@ -21,7 +21,10 @@ async function withApp({ booking = true } = {}, work) {
     async publicAvailability(id) { calls.push(['availability', id]); return { timezone: 'America/Lima', slots: [], busy: [] }; },
     async createBooking(id, body) { calls.push(['book', id, body]); return { id: 'session-id', creditCost: 5 }; },
     async sessions(id, query) { calls.push(['sessions', id, query]); return []; },
-    async cancel(id, sessionId) { calls.push(['cancel', id, sessionId]); return { id: sessionId, status: 'CANCELLED' }; },
+    async cancel(id, sessionId, body) { calls.push(['cancel', id, sessionId, body]); return { id: sessionId, status: 'CANCELLED' }; },
+    async incidents(id) { calls.push(['incidents', id]); return []; },
+    async reportIncident(id, sessionId, body) { calls.push(['report-incident', id, sessionId, body]);
+      return { id: requestId, sessionId, status: 'OPEN' }; },
     async credits(id) { calls.push(['credits', id]); return { total: 20, held: 5, available: 15 }; },
   } : undefined;
   const app = createApp({ database: { check: async () => {} }, origins: ['http://localhost:5173'],
@@ -72,5 +75,22 @@ test('cancellation is CSRF-protected and unavailable modules fail closed', async
   await withApp({ booking: false }, async base => {
     const response = await fetch(`${base}/api/student/sessions`, { headers: { Cookie: `skillswap_session=${token}` } });
     assert.equal(response.status, 503);
+  });
+});
+
+test('incident reporting is participant-owned, JSON-only and CSRF-protected', async () => {
+  await withApp({}, async (base, calls) => {
+    const read = await fetch(`${base}/api/student/session-incidents`, {
+      headers: { Cookie: `skillswap_session=${token}` },
+    });
+    assert.equal(read.status, 200);
+    const body = { category: 'CONNECTION', reason: 'La conexión impidió completar la sesión.' };
+    const report = await fetch(`${base}/api/student/sessions/${mentorId}/incidents`, { method: 'POST', headers: {
+      Cookie: `skillswap_session=${token}`, 'Content-Type': 'application/json', Origin: 'http://localhost:5173',
+      'X-CSRF-Token': csrf }, body: JSON.stringify(body) });
+    assert.equal(report.status, 201);
+    assert.deepEqual(calls.filter(call => ['incidents', 'report-incident'].includes(call[0])), [
+      ['incidents', userId], ['report-incident', userId, mentorId, body],
+    ]);
   });
 });

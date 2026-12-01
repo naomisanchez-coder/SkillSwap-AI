@@ -16,6 +16,12 @@ async function withApp(role, work) {
     async sessions(query) { calls.push(['sessions', query]); return []; }, async session(id) { calls.push(['session', id]); return { id }; },
     async credits(query) { calls.push(['credits', query]); return []; },
     async audit(query) { calls.push(['audit', query]); return []; },
+    async changeUserStatus(id, userId, body) { calls.push(['status', id, userId, body]); return { id: userId, ...body }; },
+    async incidents(query) { calls.push(['incidents', query]); return []; },
+    async incident(id) { calls.push(['incident', id]); return { id, status: 'OPEN' }; },
+    async reviewIncident(id, incidentId) { calls.push(['review-incident', id, incidentId]); return { id: incidentId, status: 'IN_REVIEW' }; },
+    async resolveIncident(id, incidentId, body) { calls.push(['resolve-incident', id, incidentId, body]);
+      return { id: incidentId, status: 'RESOLVED', ...body }; },
     async dashboard() { calls.push(['dashboard']); return { users: { students: 0 }, incidents: { available: false } }; },
     async document(id, type) { calls.push(['document', id, type]); return { buffer: Buffer.from('PDF'), mediaType: 'application/pdf' }; },
     async decide(id, applicationId, body) { calls.push(['decide', id, applicationId, body]); return { id: applicationId }; },
@@ -46,6 +52,8 @@ test('ADMIN routes reject anonymous and STUDENT sessions while private documents
     assert.equal((await fetch(`${base}/api/admin/mentor-availability?mentorId=${id}`, { headers: headers() })).status, 200);
     assert.equal((await fetch(`${base}/api/admin/sessions?status=completed`, { headers: headers() })).status, 200);
     assert.equal((await fetch(`${base}/api/admin/sessions/${id}`, { headers: headers() })).status, 200);
+    assert.equal((await fetch(`${base}/api/admin/incidents?status=open`, { headers: headers() })).status, 200);
+    assert.equal((await fetch(`${base}/api/admin/incidents/${id}`, { headers: headers() })).status, 200);
     assert.equal((await fetch(`${base}/api/admin/credit-transactions?userId=${id}`, { headers: headers() })).status, 200);
     assert.equal((await fetch(`${base}/api/admin/audit-events?scope=mentor_application`, { headers: headers() })).status, 200);
     const document = await fetch(`${base}/api/admin/mentor-applications/123e4567-e89b-12d3-a456-426614174000/documents/certificate`,
@@ -72,8 +80,18 @@ test('ADMIN decisions and level assignments require approved origin, JSON and se
       { 'X-CSRF-Token': csrf })).status, 200);
     assert.equal((await request(`/api/admin/mentor-offers/${offerId}/level`, 'PUT', { levelCode: 'demo-advanced' },
       { 'X-CSRF-Token': csrf })).status, 200);
+    assert.equal((await request(`/api/admin/users/${offerId}/status`, 'PUT',
+      { status: 'SUSPENDED', reason: 'Incumplimiento revisado.' }, { 'X-CSRF-Token': csrf })).status, 200);
+    assert.equal((await request(`/api/admin/incidents/${applicationId}/review`, 'POST', {},
+      { 'X-CSRF-Token': csrf })).status, 200);
+    assert.equal((await request(`/api/admin/incidents/${applicationId}/resolve`, 'POST',
+      { resolution: 'REFUND', reason: 'Se devuelve la retención al estudiante.' },
+      { 'X-CSRF-Token': csrf })).status, 200);
     assert.deepEqual(calls.filter(call => ['decide', 'level'].includes(call[0])), [
       ['decide', 'admin-id', applicationId, decision], ['level', 'admin-id', offerId, { levelCode: 'demo-advanced' }],
     ]);
+    assert.ok(calls.some(call => call[0] === 'status'));
+    assert.ok(calls.some(call => call[0] === 'review-incident'));
+    assert.ok(calls.some(call => call[0] === 'resolve-incident'));
   });
 });
