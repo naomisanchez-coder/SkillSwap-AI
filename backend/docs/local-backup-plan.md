@@ -84,3 +84,22 @@ Un respaldo local no protege frente a pérdida simultánea del equipo, malware o
 La copia definitiva `skillswap-ai-demo-2026-11-30T092045-723Z`, ubicada en el directorio privado externo documentado, fue restaurada con `skillswap_restore_app@127.0.0.1` exclusivamente en `skillswap_ai_restore_20261130`. Antes de cargarla se comprobó esquema vacío, permisos mínimos, checksum SHA-256 `7d2b71f8bf8297fc6b5493828a215fe12ffe5351909b61fdbf1b89a743236e17` y ausencia de operaciones destructivas o selección de esquema.
 
 La verificación de solo lectura recuperó 29 tablas, historial 001–008, el mismo número de filas por tabla, el mismo inventario de claves foráneas y seis archivos privados con tamaño y hash coincidentes. La huella agregada de tablas, conteos e historial fue idéntica entre demo y restauración. Las bases `skillswap_ai`, `skillswap_ai_test_auth` y `skillswap_ai_demo` conservaron sus huellas iniciales. El esquema y los archivos restaurados permanecen disponibles; no se ejecutó limpieza ni se aplicaron 009 o 010.
+
+## Validación del respaldo actual del 1 de diciembre de 2026
+
+El verificador ya no supone una cantidad fija de migraciones. Comprueba que el historial del manifiesto sea un
+prefijo ordenado y compatible de las migraciones oficiales del repositorio, valida cada checksum contra su SQL
+versionado y exige que el historial incluido en el dump coincida exactamente con el manifiesto. El resultado
+declara la última migración del respaldo y si es `CURRENT` o `HISTORICAL` frente al repositorio, sin invalidar por
+ese único motivo una copia antigua íntegra.
+
+Se verificaron sin modificar sus manifiestos:
+
+- respaldo histórico `skillswap-ai-demo-2026-11-30T092045-723Z`: 29 tablas, 001–008 y seis archivos;
+- respaldo actual `skillswap-ai-demo-2026-12-01T202907-881Z`: 30 tablas, 001–010 y seis archivos.
+
+El respaldo actual conserva el SHA-256 SQL
+`2fc48329687fd26ec11f1b9c8c7a701f358b97f538b9f1ae98a804e3f4d2acf9`.
+Ambos son históricos respecto a 011, que aún no está aplicada en demo. La restauración real de la copia actual
+requiere un esquema temporal nuevo y una cuenta limitada específica; no debe reutilizarse ni vaciarse
+`skillswap_ai_restore_20261130`.
