@@ -50,6 +50,19 @@ La política de cancelación se calcula en el servidor usando el instante exacto
 Este flujo no permite cancelar sesiones ya iniciadas, completadas o liquidadas. La plataforma registra actor,
 momento, clasificación, montos y referencias contables. El cliente no decide el umbral ni los importes.
 
+## Ciclo y confirmación de las sesiones
+
+Una reserva confirmada comienza en estado próximo (`UPCOMING`). El mentor participante puede iniciar la sesión
+en el momento permitido, tras lo cual pasa a activa (`ACTIVE`). Cuando el mentor declara que la sesión se
+realizó, queda pendiente de validación (`AWAITING_VALIDATION`). La sesión solo se completa (`COMPLETED`) cuando
+el estudiante participante la valida; en esa transición se liquida una sola vez al mentor la retención
+correspondiente. La valoración del estudiante es posterior y opcional, y solo se admite para una sesión
+completada.
+
+Las transiciones exigen identidad, participación y estado válidos. Una petición repetida o concurrente no debe
+producir una segunda retención, liquidación, devolución ni valoración. Una incidencia abierta puede detener
+las operaciones incompatibles hasta su resolución administrativa.
+
 ## Incidencias y revisión administrativa
 
 Un participante puede reportar una incidencia de su sesión en los estados admitidos. Mientras esté abierta o

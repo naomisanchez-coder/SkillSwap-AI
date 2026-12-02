@@ -16,4 +16,8 @@ test('terms 1.2.0 remain an inactive draft and preserve immutable 1.1.0', async 
   assert.match(draft, /devolver la retención al estudiante/);
   assert.match(draft, /liberar la retención al mentor/);
   assert.match(draft, /sin valor monetario/);
+  assert.match(draft, /UPCOMING/);
+  assert.match(draft, /AWAITING_VALIDATION/);
+  assert.match(draft, /COMPLETED/);
+  assert.match(draft, /estudiante participante la valida/);
 });
