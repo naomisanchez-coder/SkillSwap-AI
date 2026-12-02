@@ -6,19 +6,22 @@ const config={host:'127.0.0.1',port:3306,database:'skillswap_ai_test_auth',user:
 const minimum={grant:'GRANT SELECT, INSERT, CREATE, REFERENCES ON `skillswap\\_ai\\_test\\_auth`.* TO `isolated_migrator`@`127.0.0.1`'};
 const alter={grant:'GRANT ALTER ON `skillswap_ai_test_auth`.`email_verifications` TO `isolated_migrator`@`127.0.0.1`'};
 const creditAlter={grant:'GRANT ALTER ON `skillswap_ai_test_auth`.`credit_transactions` TO `isolated_migrator`@`127.0.0.1`'};
+const sessionAlter={grant:'GRANT ALTER ON `skillswap_ai_test_auth`.`mentoring_sessions` TO `isolated_migrator`@`127.0.0.1`'};
+const cancellationAlter={grant:'GRANT ALTER ON `skillswap_ai_test_auth`.`session_cancellations` TO `isolated_migrator`@`127.0.0.1`'};
 function fake(initial=0){
- const state={history:all.slice(0,initial).map(m=>({version:m.version,checksum:m.checksum})),tables:new Set(),commands:[],fail:null,session:null,emailAltered:initial>1};
+ const state={history:all.slice(0,initial).map(m=>({version:m.version,checksum:m.checksum})),tables:new Set(),commands:[],fail:null,session:null,emailAltered:initial>1,sessionTerms:initial>12};
  const creations=all.flatMap(m=>m.statements).filter(s=>s.startsWith('CREATE TABLE '));
  for(const m of all.slice(0,initial))for(const s of m.statements)if(s.startsWith('CREATE TABLE '))state.tables.add(s.match(/^CREATE TABLE ([a-z_]+)/)[1]);
  const connection={async query(sql){
   state.commands.push(sql);
   if(sql.startsWith('SELECT VERSION()'))return [[{version:'8.4.13',db:config.database,port:3306,account:'isolated_migrator@127.0.0.1',partialRevokes:0}]];
-  if(sql.startsWith('SHOW GRANTS'))return [[minimum,alter,creditAlter]];
+  if(sql.startsWith('SHOW GRANTS'))return [[minimum,alter,creditAlter,sessionAlter,cancellationAlter]];
   if(sql.startsWith('SELECT COUNT(*) AS count FROM email_verifications'))return [[{count:0}]];
   if(sql.startsWith('SELECT version, checksum'))return [state.history];
   if(state.fail && sql.startsWith(state.fail))throw Object.assign(Error('Synthetic DDL failure'),{code:'ER_TEST_DDL'});
   if(sql.startsWith('CREATE TABLE '))state.tables.add(sql.match(/^CREATE TABLE ([a-z_]+)/)[1]);
   if(sql.startsWith('ALTER TABLE email_verifications'))state.emailAltered=true;
+  if(sql.startsWith('ALTER TABLE mentoring_sessions'))state.sessionTerms=true;
   if(sql.startsWith('INSERT INTO schema_migrations'))state.history.push({version:state.session[0],checksum:state.session[1]});
   return [[]];
  },async execute(sql,values=[]){
@@ -28,6 +31,11 @@ function fake(initial=0){
   if(sql.startsWith('SET @')){state.session=values;return [[]];}
   if(sql.includes('information_schema.TABLES'))return [[...state.tables].sort().map(name=>({name,type:'BASE TABLE',engine:'InnoDB'}))];
   if(sql.includes('information_schema.ROUTINES'))return [[{count:0}]];
+  if(sql.includes("COLUMN_NAME='terms_version'"))return [state.sessionTerms?[{type:'varchar(100)',nullable:'NO',defaultValue:null}]:[]];
+  if(sql.includes("CONSTRAINT_NAME IN ('chk_session_terms_version'"))return [state.sessionTerms?[
+   {name:'chk_session_cancellation_amounts',enforced:'YES'},
+   {name:'chk_session_cancellation_class',enforced:'YES'},
+   {name:'chk_session_terms_version',enforced:'YES'}]:[]];
   if(sql.includes('COLUMN_DEFAULT'))return [[{value:state.emailAltered?'SENDING':'PENDING'}]];
   if(sql.includes('CHECK_CLAUSE'))return [[{clause:state.emailAltered?"status in ('SENDING','PENDING','CONSUMED','REVOKED','EXPIRED','EXHAUSTED')":"status in ('PENDING','CONSUMED','REVOKED','EXPIRED','EXHAUSTED')"}]];
   const statements=creations.filter(s=>state.tables.has(s.match(/^CREATE TABLE ([a-z_]+)/)[1]));
