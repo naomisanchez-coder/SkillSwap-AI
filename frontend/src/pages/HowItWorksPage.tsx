@@ -34,7 +34,7 @@ export default function HowItWorksPage({
           <div>
             <p className="text-sm font-bold uppercase tracking-[0.12em] text-[#176B5B]">Cómo funciona</p>
             <h1 className="mt-3 text-4xl md:text-5xl font-extrabold tracking-tight">De una duda a una sesión de aprendizaje.</h1>
-            <p className="mt-5 text-lg leading-8 text-[#64748B]">Un proceso académico para conectar a estudiantes TECSUP de diferentes carreras y ciclos mediante mentorías virtuales.</p>
+            <p className="mt-5 text-lg leading-8 text-[#64748B]">Conecta con estudiantes de TECSUP de distintas carreras mediante mentorías virtuales.</p>
           </div>
           <figure>
             <img src={howItWorksPhoto.src} srcSet={howItWorksPhoto.srcSet} sizes="(min-width: 768px) 440px, 100vw" alt={howItWorksPhoto.alt} className="w-full aspect-[4/3] object-cover rounded-[26px] border border-[#BFE8D9] shadow-lg" />

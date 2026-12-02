@@ -29,6 +29,10 @@ function MentorProfileContent({ profile, mentor, communityRating, reviews, onBac
     communityRating?.average,
     communityRating?.count,
   );
+<<<<<<< Updated upstream
+=======
+  const compatibility = mentor.serverManaged ? { total: 0, label: 'Coincidencia parcial' as const, factors: [], reasons: ['Consulta Para ti para ver tu puntuación de compatibilidad.'], matchingSlots: [] } : estimatedCompatibility;
+>>>>>>> Stashed changes
   const nextSlots = Object.entries(mentor.slots)
     .flatMap(([day, slots]) => slots.map(slot => `${day} · ${slot}`))
     .slice(0, 4);

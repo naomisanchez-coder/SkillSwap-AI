@@ -75,10 +75,9 @@ export default function StudentDashboardPage({
     <main className="max-w-[1240px] mx-auto px-4 md:px-8 py-8 md:py-12 text-[#182B2A]">
       <section className="rounded-[24px] bg-[#DCEBDD] border border-[#C9D8CC] overflow-hidden grid lg:grid-cols-[1.08fr_.92fr]">
         <div className="min-w-0 p-5 sm:p-7 md:p-10 lg:p-12">
-          <p className="text-xs font-extrabold uppercase tracking-[0.14em] text-[#24685F]">Tu espacio de aprendizaje</p>
-          <h1 ref={headingRef} tabIndex={-1} className="mt-4 text-3xl sm:text-4xl md:text-5xl font-extrabold tracking-[-0.035em]">Panel del estudiante</h1>
+          <h1 ref={headingRef} tabIndex={-1} className="text-sm font-semibold text-[#24685F]">Panel del estudiante</h1>
+          <p className="mt-2 text-3xl sm:text-4xl md:text-5xl font-extrabold tracking-[-0.035em]">Hola, {state.profile.name.split(' ')[0] || 'estudiante'}.</p>
           <p className="mt-4 max-w-xl text-lg leading-8 text-[#52645F]">Encuentra personas que puedan ayudarte a aprender lo que te interesa.</p>
-          <p className="mt-3 text-sm font-semibold text-[#24685F]">Hola, {state.profile.name.split(' ')[0] || 'estudiante'}.</p>
           <div className="mt-7 flex flex-col sm:flex-row gap-3">
             <Button size="lg" onClick={onExplore} icon={<Icons.Zap s={16} />}>Encontrar mi mentor</Button>
             <Button size="lg" variant="outline" onClick={onDiscover}>Explorar habilidades</Button>

@@ -5,8 +5,12 @@ import { Icons } from '../components/icons';
 import { AuthError, login, type AuthSession } from '../services/auth';
 import PasswordRecoveryForm from './PasswordRecoveryForm';
 
+<<<<<<< Updated upstream
 // Formulario y presentación de AuthPage.tsx del prototipo; acceso por la API real.
 export default function LoginPage({ onBack, onRegister, onAuthenticated }: {
+=======
+export default function LoginPage({ onBack, onRegister, onAuthenticated, onVerificationRequired }: {
+>>>>>>> Stashed changes
   onBack: () => void; onRegister: () => void;
   onAuthenticated: (session: AuthSession) => void;
 }) {
@@ -67,7 +71,7 @@ export default function LoginPage({ onBack, onRegister, onAuthenticated }: {
         <fieldset disabled={loading} className="space-y-5 min-w-0">
           <legend className="sr-only">Datos de acceso</legend>
           <AuthField id="login-email" label="Correo electrónico" type="email" value={email} onChange={setEmail}
-            placeholder="nombre.apellido@tecsup.edu.pe" autoComplete="email" maxLength={254} error={errors.email} icon={<Icons.Mail s={17} />} />
+            placeholder="Tu correo institucional" autoComplete="email" maxLength={254} error={errors.email} icon={<Icons.Mail s={17} />} />
           <PasswordField id="login-password" label="Contraseña" value={password} onChange={setPassword}
             show={showPassword} onToggle={() => setShowPassword(value => !value)} error={errors.password} autoComplete="current-password" />
           <div className="text-right">

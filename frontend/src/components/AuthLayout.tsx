@@ -18,10 +18,6 @@ export function AuthLayout({ onBack, children }: { onBack: () => void; children:
             <p className="text-sm font-bold uppercase tracking-[0.14em] text-[#CDE3D9]">Comunidad estudiantil TECSUP</p>
             <h1 className="mt-4 text-4xl xl:text-5xl font-bold leading-tight text-white" style={{ fontFamily: 'Plus Jakarta Sans, sans-serif' }}>Aprender también es compartir.</h1>
             <p className="mt-5 text-lg leading-8 text-white/78">Forma parte de una comunidad donde estudiantes enseñan, aprenden y crecen juntos.</p>
-            <div className="mt-8 flex items-center gap-3 text-sm text-white/75">
-              <Icons.Users s={19} />
-              <span>Proyecto académico dirigido a estudiantes de TECSUP.</span>
-            </div>
           </div>
           <p className="mt-10 text-xs text-white/55">Fotografía de {heroPhotos[0].credit} en Unsplash</p>
         </div>

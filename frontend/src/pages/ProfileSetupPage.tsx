@@ -4,7 +4,7 @@ import { FieldError } from '../components/AuthFields';
 import { Icons } from '../components/icons';
 import { Modal } from '../components/Modal';
 import { PublicLogo } from '../components/PublicChrome';
-import { emptyPreferences, profileDays, profileGoals, profileLevels, profileSkills, profileTimes, validateProfileStep, type OnboardingPreferences } from '../data/profileOptions';
+import { emptyPreferences, MAX_LEARNING_INTERESTS, normalizeSkillName, profileDays, profileGoals, profileLevels, profileSkills, profileTimes, validateProfileStep, type OnboardingPreferences } from '../data/profileOptions';
 import type { ProfileService } from '../services/profile';
 
 const titles = ['¿Qué quieres aprender?', '¿Cuál es tu nivel?', '¿Cuándo puedes aprender?', '¿Cuáles son tus intereses?'];
@@ -88,6 +88,8 @@ function ProfileWizard({ initial, service, onComplete, startEditing }: { initial
   const [saved, setSaved] = useState(Boolean(initial) && !startEditing);
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+  const [customSkillOpen, setCustomSkillOpen] = useState(false);
+  const [customSkill, setCustomSkill] = useState('');
   const inFlight = useRef(false);
   const mounted = useRef(true);
   const heading = useRef<HTMLHeadingElement>(null);
@@ -96,9 +98,27 @@ function ProfileWizard({ initial, service, onComplete, startEditing }: { initial
   useEffect(() => { mounted.current = true; return () => { mounted.current = false; }; }, []);
 
   const change = (patch: Partial<OnboardingPreferences>) => { setPreferences(current => ({ ...current, ...patch })); setError(null); };
+  const visibleSkills = [...new Set([...skillOptions, ...preferences.interests])];
+  const addSkill = () => {
+    const name = normalizeSkillName(customSkill);
+    if (!name) { setError('Escribe una habilidad de entre 2 y 100 caracteres.'); return; }
+    const match = visibleSkills.find(skill => skill.toLocaleLowerCase('es-PE') === name.toLocaleLowerCase('es-PE'));
+    const selected = match ?? name;
+    if (!preferences.interests.includes(selected)) {
+      if (preferences.interests.length >= MAX_LEARNING_INTERESTS) { setError('Puedes elegir hasta diez habilidades.'); return; }
+      change({ interests: [...preferences.interests, selected] });
+    }
+    setError(null);
+    setCustomSkill('');
+    setCustomSkillOpen(false);
+  };
   const submit = async (event: FormEvent) => {
     event.preventDefault();
     if (inFlight.current) return;
+<<<<<<< Updated upstream
+=======
+    if (step === 1 && customSkillOpen && customSkill.trim()) { setError('Agrega la habilidad antes de continuar.'); return; }
+>>>>>>> Stashed changes
     const validation = validateProfileStep(preferences, step);
     if (validation) {
       setError(validation);
@@ -149,12 +169,27 @@ function ProfileWizard({ initial, service, onComplete, startEditing }: { initial
       <p id="profile-step-description" className="mt-2 text-[#64748B]">{descriptions[step - 1]} Campo obligatorio.</p>
       <fieldset disabled={saving} aria-labelledby="profile-step-title" aria-describedby={`profile-step-description${error ? ' profile-error' : ''}`} className="mt-8 min-w-0">
         <legend className="sr-only">{titles[step - 1]}</legend>
+<<<<<<< Updated upstream
         {step === 1 && <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
           {profileSkills.map(skill => <label key={skill} className={`${choiceStyle(preferences.interests.includes(skill))} flex min-h-16 items-center justify-center text-center break-words`}>
+=======
+        {step === 1 && <>
+          <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
+          {visibleSkills.map(skill => <label key={skill} className={`${choiceStyle(preferences.interests.includes(skill))} flex min-h-16 items-center justify-center text-center break-words`}>
+>>>>>>> Stashed changes
             <input className="sr-only" type="checkbox" name="interests" value={skill} checked={preferences.interests.includes(skill)} onChange={() => change({ interests: preferences.interests.includes(skill) ? preferences.interests.filter(item => item !== skill) : [...preferences.interests, skill] })} />
             <span>{skill}</span>{preferences.interests.includes(skill) && <span aria-hidden="true" className="absolute right-1 top-1"><Icons.Check s={12} /></span>}
           </label>)}
-        </div>}
+          <button type="button" aria-expanded={customSkillOpen} onClick={() => { setCustomSkillOpen(open => !open); setError(null); }} className={`${choiceStyle(customSkillOpen)} min-h-16`}>Otra habilidad</button>
+          </div>
+          {customSkillOpen && <div className="mt-5">
+            <label htmlFor="learning-custom-skill" className="text-sm font-semibold">¿Qué otra habilidad quieres aprender?</label>
+            <div className="mt-2 flex flex-wrap gap-2">
+              <input id="learning-custom-skill" value={customSkill} onChange={event => { setCustomSkill(event.target.value); setError(null); }} onKeyDown={event => { if (event.key === 'Enter') { event.preventDefault(); addSkill(); } }} maxLength={100} className="min-w-0 flex-1 rounded-xl border border-[#CBD8CE] px-3 py-2 text-sm" />
+              <Button variant="outline" onClick={addSkill}>Agregar</Button>
+            </div>
+          </div>}
+        </>}
         {step === 2 && <div className="grid gap-4 md:grid-cols-3">
           {profileLevels.map(([name, description]) => <label key={name} className={`${choiceStyle(preferences.level === name)} flex min-h-32 flex-col justify-center gap-2 px-5`}>
             <input className="sr-only" type="radio" name="level" value={name} checked={preferences.level === name} onChange={() => change({ level: name })} />

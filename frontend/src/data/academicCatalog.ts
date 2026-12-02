@@ -28,19 +28,15 @@ export function getTecsupEmailValidationError(email: string): string | null {
   const parts = normalized.split('@');
 
   if (parts.length !== 2 || !parts[0] || !parts[1]) {
-    return 'Usa el formato nombre.apellido@tecsup.edu.pe, por ejemplo: sheila.diaz@tecsup.edu.pe.';
-  }
-
-  if (parts[1] === 'demo.pe') {
-    return 'Los correos @demo.pe pertenecen únicamente a las pruebas del prototipo y no pueden registrarse como cuentas de estudiante.';
+    return 'Ingresa tu correo institucional de TECSUP.';
   }
 
   if (!AUTHORIZED_TECSUP_EMAIL_DOMAINS.includes(parts[1])) {
-    return 'Usa tu correo institucional con el dominio exacto @tecsup.edu.pe. No se aceptan correos personales ni dominios similares.';
+    return 'Usa tu correo institucional @tecsup.edu.pe.';
   }
 
   if (!TECSUP_STUDENT_EMAIL_PATTERN.test(normalized)) {
-    return 'Usa nombre.apellido@tecsup.edu.pe: dos segmentos de letras de la a a la z separados por un solo punto, sin números, símbolos ni espacios interiores.';
+    return 'Comprueba que el correo tenga el formato nombre.apellido@tecsup.edu.pe.';
   }
 
   return null;

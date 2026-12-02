@@ -49,8 +49,15 @@ export default function PasswordRecoveryForm({ initialEmail, onBack, service = p
       <AuthField id="recovery-email" label="Correo institucional" type="email" value={email}
         onChange={value => { setEmail(value); setError(''); setChecked(false); setServiceError(''); }}
         placeholder="sheila.diaz@tecsup.edu.pe" autoComplete="email" maxLength={254} disabled={loading}
+<<<<<<< Updated upstream
         error={error} helper="Usa nombre.apellido@tecsup.edu.pe, con un solo punto y únicamente letras antes del dominio." icon={<Icons.Mail s={17} />} />
       {checked && <p role="status" className="rounded-xl border border-[#C9D4CC] bg-[#DCEBDD] px-4 py-3 text-sm text-[#24685F]">El formato del correo institucional es válido. La recuperación sigue pendiente de integración. No se ha enviado ningún correo.</p>}
+=======
+        error={error} icon={<Icons.Mail s={17} />} />
+      {recoveryId && !done && <><AuthField id="recovery-code" label="Código recibido" value={code} onChange={setCode} maxLength={6} /><AuthField id="recovery-password" label="Nueva contraseña" type="password" value={password} onChange={setPassword} autoComplete="new-password" /></>}
+      {done && <p role="status">Contraseña actualizada. Vuelve a iniciar sesión.</p>}
+      {checked && <p role="status" className="rounded-xl border border-[#C9D4CC] bg-[#DCEBDD] px-4 py-3 text-sm text-[#24685F]">Solicitud aceptada. Si corresponde, revisa tu correo e introduce el código recibido.</p>}
+>>>>>>> Stashed changes
       {serviceError && <p role="alert" className="rounded-xl border border-[#E8C2C2] bg-[#FFF3F0] px-4 py-3 text-sm text-[#B54747]">{serviceError}</p>}
       <button type="submit" disabled={loading} className="w-full min-h-12 rounded-xl bg-[#24685F] text-white font-bold hover:bg-[#1D5149] disabled:opacity-55">{loading ? 'Comprobando…' : 'Comprobar correo'}</button>
     </form>

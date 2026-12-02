@@ -1,8 +1,10 @@
 export type AuthenticatedUser = {
   id: string; firstName: string; lastName: string; name: string; email: string;
-  institution: string; career: string; cycle: number; role: 'student' | 'admin';
-  emailVerified: true; onboardingComplete: boolean;
-};
+  emailVerified: true;
+} & (
+  | { role: 'student'; institution: string; career: string; cycle: number; onboardingComplete: boolean }
+  | { role: 'admin'; institution: null; career: null; cycle: null; onboardingComplete: null }
+);
 export type AuthSession = { user: AuthenticatedUser; csrfToken: string };
 
 export class AuthError extends Error {
@@ -24,7 +26,11 @@ function apiBase(value: string | undefined) {
   return base!;
 }
 async function requestSession(path: 'login' | 'me', signal: AbortSignal, input?: { email: string; password: string; remember: boolean }): Promise<AuthSession> {
+<<<<<<< Updated upstream
   const base = apiBase(import.meta.env.VITE_API_URL);
+=======
+  const base = apiBase(import.meta.env?.VITE_API_URL || 'http://localhost:4000/api');
+>>>>>>> Stashed changes
   let response: Response;
   let body: unknown;
   try {
@@ -52,25 +58,30 @@ async function requestSession(path: 'login' | 'me', signal: AbortSignal, input?:
     throw new AuthError(response.status, code, message);
   }
   const user = data.user && typeof data.user === 'object' ? data.user as Record<string, unknown> : {};
-  const textFields = ['id', 'firstName', 'lastName', 'name', 'email', 'institution', 'career'];
+  const textFields = ['id', 'firstName', 'lastName', 'name', 'email'];
   if (response.status !== 200 || textFields.some(field => typeof user[field] !== 'string')
-    || !['student', 'admin'].includes(String(user.role)) || user.emailVerified !== true
-    || typeof user.onboardingComplete !== 'boolean' || !Number.isInteger(user.cycle)
+    || user.emailVerified !== true
     || typeof data.csrfToken !== 'string' || !/^[a-f0-9]{64}$/.test(data.csrfToken)) {
     throw new AuthError(0, 'INVALID_RESPONSE', 'No pudimos confirmar el acceso. Inténtalo de nuevo.');
   }
-  // Lista pública explícita: no conservar campos adicionales de la respuesta.
-  return { user: { id: user.id as string, firstName: user.firstName as string, lastName: user.lastName as string,
-    name: user.name as string, email: user.email as string, institution: user.institution as string,
-    career: user.career as string, cycle: user.cycle as number, role: user.role as 'student' | 'admin',
-    emailVerified: true, onboardingComplete: user.onboardingComplete }, csrfToken: data.csrfToken };
+  const identity = { id: user.id as string, firstName: user.firstName as string, lastName: user.lastName as string,
+    name: user.name as string, email: user.email as string, emailVerified: true as const };
+  if (user.role === 'student' && typeof user.institution === 'string' && typeof user.career === 'string'
+    && typeof user.cycle === 'number' && Number.isInteger(user.cycle) && typeof user.onboardingComplete === 'boolean') {
+    return { user: { ...identity, role: 'student', institution: user.institution, career: user.career, cycle: user.cycle,
+      onboardingComplete: user.onboardingComplete }, csrfToken: data.csrfToken };
+  }
+  if (user.role === 'admin' && user.institution === null && user.career === null && user.cycle === null && user.onboardingComplete === null) {
+    return { user: { ...identity, role: 'admin', institution: null, career: null, cycle: null, onboardingComplete: null }, csrfToken: data.csrfToken };
+  }
+  throw new AuthError(0, 'INVALID_RESPONSE', 'No pudimos confirmar el acceso. Inténtalo de nuevo.');
 }
 
 export const login = (input: { email: string; password: string; remember: boolean }, signal: AbortSignal) => requestSession('login', signal, input);
 export const getSession = (signal: AbortSignal) => requestSession('me', signal);
 
 /** Contrato documentado: cookie, CSRF de sesión en memoria, sin campos de negocio. */
-export async function logoutSession(csrfToken: string, signal: AbortSignal, baseUrl = import.meta.env.VITE_API_URL): Promise<void> {
+export async function logoutSession(csrfToken: string, signal: AbortSignal, baseUrl = import.meta.env?.VITE_API_URL || 'http://localhost:4000/api'): Promise<void> {
   const base = apiBase(baseUrl);
   if (!/^[a-f0-9]{64}$/.test(csrfToken)) throw new AuthError(0, 'CSRF_MISSING', 'No pudimos autorizar el cierre. Vuelve a comprobar la sesión.');
   let response: Response;

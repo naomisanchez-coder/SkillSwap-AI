@@ -5,8 +5,13 @@ import type { AdminAudit } from './admin';
 export type PersonalProfile = { name?: string; bio?: string; photoStorageId?: string };
 export type ApplicationReview = { id: string; status: SkillRequest['status']; at: string; comment?: string };
 export type MentorSkillRequest = SkillRequest & {
+<<<<<<< Updated upstream
   userName: string; skill: string; level: 'Intermedio' | 'Avanzado'; experience: string; topics: string;
   portfolio: string; evidenceName: string; evidenceStorageId?: string; requestedAt: string;
+=======
+  userName: string; skill: string; level: 'Intermedio' | 'Avanzado' | ''; experience: string; topics: string;
+  portfolio: string; portfolioStorageId?: string; evidenceName: string; evidenceStorageId?: string; requestedAt: string;
+>>>>>>> Stashed changes
   adminComment?: string; reviewedAt?: string; history: ApplicationReview[];
   submissionId: string; submissionSignature: string;
 };

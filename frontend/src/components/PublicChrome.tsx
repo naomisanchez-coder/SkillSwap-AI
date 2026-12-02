@@ -205,10 +205,7 @@ function InfoModal({ kind, onClose }: { kind: 'help' | 'contact'; onClose: () =>
               <p className="mt-1.5 text-sm leading-6 text-[#60716C]">{answer}</p>
             </section>
           )) : (
-            <>
-              <p className="text-sm leading-6 text-[#60716C]">SkillSwap AI es un proyecto académico dirigido a estudiantes de TECSUP y no constituye una plataforma oficial de la institución.</p>
-              <p className="text-sm leading-6 text-[#60716C]">En una versión futura, aquí aparecerán los medios de contacto del equipo. Mientras tanto, las dudas del prototipo se comentan directamente con el equipo del proyecto.</p>
-            </>
+            <p className="text-sm leading-6 text-[#60716C]">El canal de contacto no está disponible por el momento.</p>
           )}
         </div>
         <div className="p-4 border-t border-[#E4EBE7] bg-[#FAFBF8] flex justify-end">
@@ -228,7 +225,7 @@ export function PublicFooter() {
       <div className="max-w-[1280px] mx-auto px-4 md:px-8 pt-12 pb-8 grid gap-10 md:grid-cols-[1.4fr_1fr_1fr]">
         <div>
           <div className="[&_span]:!text-white"><PublicLogo /></div>
-          <p className="mt-4 max-w-sm text-sm leading-6 text-[#D4E3DE]">Proyecto académico de aprendizaje colaborativo dirigido exclusivamente a estudiantes de TECSUP. No es una plataforma oficial de la institución.</p>
+          <p className="mt-4 max-w-sm text-sm leading-6 text-[#D4E3DE]">Mentorías virtuales e intercambio de habilidades entre estudiantes de TECSUP.</p>
         </div>
         <nav aria-label="Ayuda" className="flex flex-col items-start gap-2">
           <p className="text-xs font-bold uppercase tracking-[0.12em] text-[#AFCFC3]">Ayuda</p>
@@ -242,7 +239,7 @@ export function PublicFooter() {
         </nav>
       </div>
       <div className="border-t border-white/10">
-        <p className="max-w-[1280px] mx-auto px-4 md:px-8 py-5 text-xs text-[#AFC0BA]">SkillSwap AI · Proyecto académico para la comunidad estudiantil TECSUP · Perú</p>
+        <p className="max-w-[1280px] mx-auto px-4 md:px-8 py-5 text-xs text-[#AFC0BA]">SkillSwap AI · Perú</p>
       </div>
       {info && <InfoModal kind={info} onClose={() => setInfo(null)} />}
       {legal && <LegalModal document={legal} onClose={() => setLegal(null)} />}

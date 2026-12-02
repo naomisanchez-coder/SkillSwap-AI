@@ -6,7 +6,7 @@ const steps = [
   ['Regístrate', 'Crea tu cuenta con un correo institucional TECSUP.'],
   ['Completa tu perfil', 'Cuéntanos qué estudias y qué sabes.'],
   ['Pide validar una habilidad', 'Elige qué quieres enseñar.'],
-  ['Declara tu evidencia', 'Adjunta el PDF solicitado por el prototipo.'],
+  ['Adjunta tu evidencia', 'Envía un PDF que respalde la habilidad que deseas enseñar.'],
   ['Revisión administrativa', 'Una persona administradora evalúa la solicitud.'],
   ['Habilidad aprobada', 'Se habilita el modo mentor para esa habilidad.'],
 ];
@@ -40,7 +40,6 @@ export default function ShareSkillsPage({
             <button type="button" onClick={userName ? onStartSharing : onRegister} className="mt-7 min-h-12 px-6 rounded-xl bg-[#176B5B] text-white font-bold hover:bg-[#14594C] inline-flex items-center gap-2">
               Empezar a compartir <Icons.ArrowRight s={16} />
             </button>
-            {!userName && <p className="mt-3 text-sm text-[#60716C]">Se creará una cuenta normal de estudiante.</p>}
           </div>
           <figure>
             <img src={sharePhoto.src} srcSet={sharePhoto.srcSet} sizes="(min-width: 1024px) 480px, 100vw" alt={sharePhoto.alt} className="w-full aspect-[4/3] object-cover rounded-[26px] border border-[#F2D6C7] shadow-lg" />
@@ -66,7 +65,7 @@ export default function ShareSkillsPage({
           <Icons.Shield s={21} c="text-[#176B5B] flex-shrink-0 mt-0.5" />
           <div>
             <p className="font-bold">Aprobación por habilidad</p>
-            <p className="mt-1 text-sm leading-6 text-[#64748B]">Una habilidad aprobada te permite enseñar solo esa habilidad. La decisión pertenece al flujo administrativo del prototipo y no representa una validación oficial de TECSUP.</p>
+            <p className="mt-1 text-sm leading-6 text-[#64748B]">Puedes ofrecer mentorías para cada habilidad que se apruebe.</p>
           </div>
         </div>
       </section>
@@ -76,7 +75,6 @@ export default function ShareSkillsPage({
           <div className="max-w-2xl">
             <p className="text-sm font-bold uppercase tracking-[0.12em] text-[#9DE0CD]">Reconocimiento de participación</p>
             <h2 className="mt-3 text-3xl font-bold">Tu aporte queda reflejado en tu actividad.</h2>
-            <p className="mt-3 text-sm leading-6 text-[#D4E3DE]">El prototipo registra horas y sesiones completadas como mentor. No promete certificados oficiales ni beneficios económicos.</p>
           </div>
           <div className="mt-8 grid md:grid-cols-3 gap-6">
           {[

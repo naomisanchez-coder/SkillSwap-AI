@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { validateRegistrationForm, type RegistrationFormValues } from '../src/data/registrationValidation';
 import { normalizeTecsupEmail, TECSUP_CAREERS, ACADEMIC_CYCLES } from '../src/data/academicCatalog';
+import { legalDisplayBlocks } from '../src/data/legal/presentation';
 import { LEGAL_VERSIONS, registerStudent, RegistrationError } from '../src/services/registration';
 
 const form: RegistrationFormValues = { firstName: 'Sheila', lastName: 'Díaz', email: 'sheila.diaz@tecsup.edu.pe', career: TECSUP_CAREERS[0], cycle: '3', password: 'Solo-prueba-123', confirmPassword: 'Solo-prueba-123', accepted: true };
@@ -63,10 +64,16 @@ test('registro HTTP: red y configuración inválida no reenvían solicitudes', a
   for (const url of ['', 'javascript:alert(1)', 'http://user:secret@example.test/api', 'http://example.test/api?x=1']) await assert.rejects(registerStudent(input, signal(), url), RegistrationError);
   assert.equal(calls, 1);
 });
-test('documentos legales completos, versiones 1.0.0 y pendientes conservados', () => {
-  assert.deepEqual(LEGAL_VERSIONS, { terms: '1.0.0', privacy: '1.0.0' });
-  for (const file of ['terms', 'privacy']) {
-    const text = readFileSync(new URL(`../src/data/legal/${file}-1.0.0.md`, import.meta.url), 'utf8');
-    assert(text.includes('Versión 1.0.0.')); assert(text.includes('pendientes de completar con datos reales')); assert(text.length > 4000);
+test('el registro y los documentos legales usan las versiones vigentes', () => {
+  assert.deepEqual(LEGAL_VERSIONS, { terms: '1.1.0', privacy: '1.0.0' });
+  for (const file of ['terms', 'privacy'] as const) {
+    const version = LEGAL_VERSIONS[file];
+    const text = readFileSync(new URL(`../src/data/legal/${file}-${version}.md`, import.meta.url), 'utf8');
+    assert(text.includes(`Versión ${version}.`));
+    assert(text.includes('pendientes de completar con datos reales'));
+    const display = legalDisplayBlocks(file, text).join('\n');
+    assert.doesNotMatch(display, /Versión \d|prototipo|proyecto académico|revisión jurídica|publicación pública/i);
+    assert.match(display, /Los datos de (identificación y )?contacto del responsable/);
+    assert.match(display, file === 'terms' ? /40 créditos iniciales/ : /Derechos y consentimiento/);
   }
 });

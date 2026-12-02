@@ -14,7 +14,12 @@ export type OfferSettings = { topic: string; description: string; level: string;
 export type MentorSettings = { availability: WeeklyAvailability; offers: Record<string, OfferSettings> };
 export type MentorSessionAction = { type: 'start' | 'perform'; sessionId: string } | { type: 'report'; sessionId: string; reason: string; category: import('./booking').IncidentCategory }
   | { type: 'meeting'; sessionId: string; platform: Exclude<import('./meeting').MeetingPlatform, null>; url: string };
-export type MentorWorkspace = { profile: UserProfile; approved: MentorSkillRequest[]; settings: MentorSettings; sessions: ConfirmedBooking[]; reviews: ReviewRecord[]; ledger: BookingLedger };
+export type MentorAvailabilitySlot = { weekday: number; start: string; end: string };
+export type MentorWorkspace = {
+  profile: UserProfile; approved: MentorSkillRequest[]; settings: MentorSettings; sessions: ConfirmedBooking[];
+  reviews: ReviewRecord[]; ledger: BookingLedger; availabilitySlots?: MentorAvailabilitySlot[];
+  serverStats?: { earned: number; pendingSettlement: number; rating: number | null; ratingCount: number };
+};
 export function mentorOwnerId(mentorId: string): string {
   return mentorId.startsWith('student-mentor-') ? mentorId.slice('student-mentor-'.length).split(':')[0] : `mentor-${mentorId}`;
 }

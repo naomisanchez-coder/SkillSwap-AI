@@ -14,11 +14,11 @@ const benefits = [
 ] as const;
 
 const faq = [
-  ['¿SkillSwap AI es una plataforma oficial de TECSUP?', 'No. Es un proyecto académico de investigación aplicada dirigido a la comunidad estudiantil de TECSUP.'],
+  ['¿SkillSwap AI es una plataforma oficial de TECSUP?', 'SkillSwap AI es una plataforma independiente para estudiantes de TECSUP.'],
   ['¿Los créditos se pueden comprar o transferir?', 'No. Son créditos académicos de intercambio, sin valor monetario, y solo se usan dentro de la experiencia para reservar mentorías.'],
   ['¿Cómo puedo convertirme en mentor?', 'Puedes solicitar la validación de una habilidad desde tu cuenta. La habilitación depende de una aprobación administrativa.'],
   ['¿Dónde se realizan las sesiones?', 'Todas las mentorías son virtuales mediante un enlace válido de Google Meet, Zoom o Cisco Webex.'],
-  ['¿Recibiré un certificado oficial?', 'No se prometen certificados oficiales. El prototipo conserva el historial de horas y sesiones como reconocimiento de participación.'],
+  ['¿Dónde veo mi participación?', 'Consulta las horas y sesiones realizadas en tu historial.'],
 ] as const;
 
 export default function LandingPage({
@@ -45,10 +45,7 @@ export default function LandingPage({
       <section className="overflow-hidden">
         <div className="max-w-[1280px] mx-auto px-4 md:px-8 py-12 md:py-18 lg:py-24 grid grid-cols-1 lg:grid-cols-[minmax(0,1.02fr)_minmax(0,.98fr)] gap-10 lg:gap-16 items-center">
           <div>
-            <div className="inline-flex items-center gap-2 rounded-full border border-[#BFE8D9] bg-[#DDF6ED] px-3 py-1.5 text-xs font-bold uppercase tracking-[0.12em] text-[#176B5B]">
-              <Icons.Repeat s={14} /> Proyecto académico para estudiantes de TECSUP
-            </div>
-            <h1 className="mt-6 max-w-[720px] text-[42px] leading-[1.06] sm:text-5xl lg:text-[64px] font-extrabold tracking-[-0.045em]">
+            <h1 className="max-w-[720px] text-[42px] leading-[1.06] sm:text-5xl lg:text-[64px] font-extrabold tracking-[-0.045em]">
               Aprende de tus compañeros. <span className="text-[#176B5B]">Comparte lo que sabes.</span>
             </h1>
             <p className="mt-6 max-w-[680px] text-lg leading-8 text-[#64748B]">
@@ -81,7 +78,6 @@ export default function LandingPage({
             <div className="max-w-2xl">
               <p className="text-sm font-bold uppercase tracking-[0.12em] text-[#176B5B]">Explorar mentores</p>
               <h2 className="mt-3 text-3xl md:text-4xl font-extrabold tracking-tight">Compañeros que comparten lo que saben.</h2>
-              <p className="mt-4 leading-7 text-[#64748B]">Conoce perfiles de demostración y descubre cómo podría verse una comunidad de aprendizaje colaborativo entre carreras y ciclos.</p>
             </div>
             <button type="button" onClick={() => onNavigate('public-explore')} className="min-h-11 px-5 rounded-xl border border-[#B8D4CA] text-sm font-bold text-[#176B5B] hover:bg-[#DDF6ED]">Explorar catálogo</button>
           </div>
@@ -94,7 +90,7 @@ export default function LandingPage({
                 <article key={id} className="rounded-3xl border border-[#E4EBE7] bg-[#FAFBF8] p-4 flex items-center gap-4">
                   {mentor.image ? <img src={mentor.image} srcSet={image?.srcSet} alt={name} className="w-20 h-20 rounded-2xl object-cover object-top" /> : <div className="w-20 h-20 shrink-0 rounded-2xl bg-[#DCEBDD] flex items-center justify-center"><Avatar name={name} size="lg" /></div>}
                   <div>
-                    <span className="text-[10px] font-bold uppercase tracking-[0.1em] text-[#176B5B]">Perfil de demostración</span>
+                    {image && <span className="text-[10px] font-bold uppercase tracking-[0.1em] text-[#176B5B]">Perfil de demostración</span>}
                     <h3 className="mt-1 font-bold">{name}</h3>
                     <p className="mt-1 text-sm text-[#64748B]">{skill}</p>
                   </div>
@@ -146,7 +142,6 @@ export default function LandingPage({
         <div className="max-w-3xl">
           <p className="text-sm font-bold uppercase tracking-[0.12em] text-[#176B5B]">Categorías</p>
           <h2 className="mt-3 text-3xl md:text-4xl font-extrabold tracking-tight">Habilidades técnicas y complementarias.</h2>
-          <p className="mt-4 leading-7 text-[#64748B]">Áreas referenciales para explorar intereses entre estudiantes. No representan una malla curricular oficial de TECSUP.</p>
         </div>
         <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-4 mt-9">
           {publicSkillCategories.map(category => (
@@ -211,7 +206,6 @@ export default function LandingPage({
           <div>
             <p className="text-sm font-bold uppercase tracking-[0.12em] text-[#176B5B]">Comunidad estudiantil TECSUP</p>
             <h2 className="mt-3 text-3xl md:text-4xl font-extrabold tracking-tight">Encuentra apoyo. Comparte tu experiencia.</h2>
-            <p className="mt-4 max-w-2xl leading-7 text-[#64748B]">SkillSwap AI es un proyecto académico dirigido a estudiantes de TECSUP; no es una plataforma institucional oficial.</p>
           </div>
           <button type="button" onClick={userName ? onDashboard : onRegister} className="min-h-12 px-6 rounded-xl bg-[#176B5B] text-white font-bold hover:bg-[#14594C]">
             {userName ? 'Ir a mi panel' : 'Crear mi cuenta'}

@@ -29,7 +29,9 @@ function BookingSuccess({ session, onSessions, onHome }: { session: ConfirmedBoo
           <div className="mt-6 rounded-2xl bg-[#F7F7F2] p-5 text-left">
             <p className="font-bold">{session.skill} con {session.mentorName}</p>
             <p className="mt-2 text-sm text-[#60716C]">{formattedDate} · {formattedTime} · {session.duration} minutos</p>
-            <p className="mt-1 text-sm text-[#60716C]">{session.credits} créditos {session.status === 'cancelled' ? 'devueltos' : session.status === 'completed' ? 'utilizados' : 'retenidos'} · Mentoría virtual</p>
+            <p className="mt-1 text-sm text-[#60716C]">{session.status === 'cancelled'
+              ? session.refundStatus ?? 'Cancelación registrada'
+              : `${session.credits} créditos ${session.status === 'completed' ? 'utilizados' : 'retenidos'}`} · Mentoría virtual</p>
             <div className="mt-2 text-[#60716C]"><MeetingLink session={session} /></div>
           </div>
           <div className="mt-7 flex flex-col sm:flex-row justify-center gap-3">
@@ -181,7 +183,11 @@ function BookingWizard({ initialContext, draft, service, onConfirmed, onBack, on
               <div><p className="font-bold">{mentor.name}</p><p className="text-xs text-[#60716C]">{mentor.skill}</p></div>
             </div>
             <dl className="mt-5 divide-y divide-[#E0D1B7] text-sm">
+<<<<<<< Updated upstream
               {[['Fecha', formattedDate], ['Hora', formattedTime], ['Duración', `${duration} minutos`], ['Créditos', String(credits)], ['Saldo disponible', String(balance)], ['Saldo al confirmar', String(Math.max(0, balance - credits))]].map(([label, value]) => <div key={label} className="py-3 flex justify-between gap-4"><dt className="text-[#60716C]">{label}</dt><dd className="font-bold text-right">{value}</dd></div>)}
+=======
+              {[['Fecha', formattedDate], ['Hora', formattedTime], ['Duración', `${duration} minutos`], ['Créditos', String(credits)], ['Saldo disponible', String(balance)], ['Saldo al confirmar', context.serverManaged ? 'Se actualiza al confirmar' : String(Math.max(0, balance - credits))]].map(([label, value]) => <div key={label} className="py-3 flex justify-between gap-4"><dt className="text-[#60716C]">{label}</dt><dd className="font-bold text-right">{value}</dd></div>)}
+>>>>>>> Stashed changes
             </dl>
             <p className="mt-4 text-xs leading-5 text-[#6B6F68]">Los créditos se retendrán al confirmar la reserva. La sesión se realizará de forma virtual.</p>
           </aside>

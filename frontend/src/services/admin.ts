@@ -4,4 +4,5 @@ export interface AdminService {
   decideSkill(command: SkillDecision): Promise<void>;
   updateActivity(command: AdminActivityAction): Promise<void>;
   getEvidence(id: string): Promise<Blob | null>;
+  getPortfolio?(id: string): Promise<Blob | null>;
 }

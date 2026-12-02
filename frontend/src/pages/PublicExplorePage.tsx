@@ -49,7 +49,7 @@ export default function PublicExplorePage({
         <div className="max-w-[1120px] mx-auto px-4 md:px-6 py-12 md:py-18">
           <p className="text-sm font-bold uppercase tracking-[0.12em] text-[#176B5B]">Comunidad TECSUP</p>
           <h1 className="mt-3 max-w-3xl text-4xl md:text-5xl font-extrabold tracking-tight">Descubre habilidades y conoce a la comunidad.</h1>
-          <p className="mt-5 max-w-3xl text-lg leading-8 text-[#64748B]">Explora áreas referenciales y perfiles de demostración. Al completar tu perfil, la recomendación inteligente podrá ordenar mentores según tus necesidades.</p>
+          <p className="mt-5 max-w-3xl text-lg leading-8 text-[#64748B]">Busca por habilidad o mentor y completa tu perfil para recibir recomendaciones.</p>
           <label htmlFor="public-skill-search" className="block mt-8 text-sm font-bold text-[#17312D]">Buscar habilidad o mentor</label>
           <div className="relative mt-2 max-w-2xl">
             <span className="absolute left-4 top-1/2 -translate-y-1/2 text-[#60716C]"><Icons.Search s={18} /></span>
@@ -60,7 +60,6 @@ export default function PublicExplorePage({
 
       <section className="max-w-[1120px] mx-auto px-4 md:px-6 py-12">
         <h2 className="text-2xl font-bold">Áreas que puedes explorar</h2>
-        <p className="mt-2 text-sm text-[#64748B]">Estas categorías orientan la exploración y no equivalen a una malla curricular oficial de TECSUP.</p>
         <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-4 mt-6">
           {publicSkillCategories.map(category => (
             <button type="button" key={category.name} onClick={() => setQuery(category.query)} className={`min-h-32 rounded-2xl border border-[#E4EBE7] p-5 text-left hover:-translate-y-0.5 hover:shadow-md transition-all focus-visible:outline-[#176B5B] ${category.tone}`}>
@@ -72,8 +71,7 @@ export default function PublicExplorePage({
 
         <div className="mt-14 flex flex-col sm:flex-row sm:items-end justify-between gap-4">
           <div>
-            <h2 className="text-2xl font-bold">Vista previa de mentores</h2>
-            <p className="mt-2 text-[#64748B]">Perfiles ficticios de demostración; no representan personas ni validaciones institucionales oficiales.</p>
+            <h2 className="text-2xl font-bold">Mentores</h2>
           </div>
         </div>
 
@@ -99,7 +97,7 @@ export default function PublicExplorePage({
                   )}
                   <div className="p-5 flex flex-col flex-1">
                     <div className="flex flex-wrap gap-2 text-xs font-semibold">
-                      {mentor.skillValidated && <span className="rounded-full bg-[#DDF6ED] text-[#176B5B] px-3 py-1.5 inline-flex items-center gap-1.5"><Icons.Check s={12} /> Habilidad aprobada en el prototipo</span>}
+                      {mentor.skillValidated && <span className="rounded-full bg-[#DDF6ED] text-[#176B5B] px-3 py-1.5 inline-flex items-center gap-1.5"><Icons.Check s={12} /> Habilidad aprobada</span>}
                       {isDemo && <span className="rounded-full bg-[#FFF4D6] text-[#6B5836] px-3 py-1.5">Perfil de demostración</span>}
                     </div>
                     <p className="mt-3 text-xl font-bold">{mentor.name}</p>

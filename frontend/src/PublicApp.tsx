@@ -1,4 +1,16 @@
+<<<<<<< Updated upstream
 import { useEffect, useRef, useState } from 'react'
+=======
+import StudentApp from './StudentApp';
+import { createStudentServices } from './services/apiStudent';
+import { anonymousCatalogService, apiCatalogService, readRecommendations } from './services/apiCatalog';
+import { IntegrationContext } from './services/integrationContext';
+import { createChatService } from './services/ai';
+import { createApiMentorService } from './services/apiMentor';
+import { createApiAdminService } from './services/apiAdmin';
+import { ApiAdminPanel } from './components/ApiAdminPanel';
+import { useEffect, useMemo, useRef, useState } from 'react'
+>>>>>>> Stashed changes
 import LandingPage from './pages/LandingPage'
 import PublicExplorePage from './pages/PublicExplorePage'
 import HowItWorksPage from './pages/HowItWorksPage'
@@ -20,6 +32,16 @@ export default function PublicApp({ initialPage, catalogService = referenceCatal
   const { state: auth, recoverSession, acceptSession, logout, loggingOut, logoutError } = useAuthSession(apiSession)
   const catalog = useCatalog(catalogService)
   const session = auth.status === 'authenticated' ? auth.session : null
+<<<<<<< Updated upstream
+=======
+  const services = useMemo(() => {
+    if (session?.user.role !== 'student') return null;
+    const student = createStudentServices(session);
+    return { ...student, mentor: createApiMentorService(session, student) };
+  }, [session]);
+  const adminService = useMemo(() => session?.user.role === 'admin' ? createApiAdminService(session) : null, [session]);
+  const integration = useMemo(() => session ? ({ recommendations: readRecommendations, chat: createChatService(session.csrfToken) }) : null, [session]);
+>>>>>>> Stashed changes
   const sessionHeadingRef = useRef<HTMLHeadingElement>(null)
   const logoutErrorRef = useRef<HTMLDivElement>(null)
   useEffect(() => { if (session) sessionHeadingRef.current?.focus() }, [session])
@@ -48,6 +70,21 @@ export default function PublicApp({ initialPage, catalogService = referenceCatal
     onLogout: () => { void closeSession() },
   }
 
+<<<<<<< Updated upstream
+=======
+  if (session && services && integration) return <IntegrationContext.Provider value={integration}>
+    {logoutError && <p role="alert">{logoutError}</p>}
+    <StudentApp studentService={services.student} profileService={services.preferences} accountService={services.account} mentorService={services.mentor} catalogService={apiCatalogService}
+      onRealAccess={destination => setPage(destination)} onLogout={() => { void closeSession(); }} />
+  </IntegrationContext.Provider>;
+
+  if (adminService) return <>
+    {logoutError && <p role="alert">{logoutError}</p>}
+    {loggingOut && <p role="status">Cerrando sesión…</p>}
+    <ApiAdminPanel service={adminService} onLogout={() => { void closeSession(); }} />
+  </>;
+
+>>>>>>> Stashed changes
   return (
     <>
       {catalog.loading && <p role="status" className="p-3 text-center text-sm">Cargando catálogo…</p>}
@@ -58,11 +95,11 @@ export default function PublicApp({ initialPage, catalogService = referenceCatal
       {session && (
         <section aria-labelledby="session-state" className="border-b border-[#BFE8D9] bg-[#DDF6ED] px-4 py-5 text-[#17312D]">
           <div className="mx-auto max-w-[1120px]">
-            <h2 ref={sessionHeadingRef} tabIndex={-1} id="session-state" className="font-bold">Sesión iniciada · acceso provisional</h2>
+            <h2 ref={sessionHeadingRef} tabIndex={-1} id="session-state" className="font-bold">Sesión iniciada</h2>
             <p className="mt-2 break-words">Hola, {session.user.name}. Tu correo está verificado. Rol: {session.user.role === 'admin' ? 'administrador' : 'estudiante'}.</p>
-            <p className="mt-2 text-sm">{session.user.onboardingComplete ? 'Tu perfil está completo.' : 'Tu perfil está pendiente de completar.'} La conexión de los paneles privados y el onboarding sigue pendiente de integración.</p>
+            <p className="mt-2 text-sm">{session.user.onboardingComplete ? 'Tu perfil está completo.' : 'Tu perfil está pendiente de completar.'}</p>
             <div className="mt-3 flex flex-wrap gap-3">
-              <button type="button" onClick={() => setPendingDestination('Panel privado')} className="min-h-11 rounded-xl bg-[#176B5B] px-4 text-sm font-bold text-white">Mi panel (pendiente)</button>
+              <button type="button" onClick={() => setPendingDestination('Panel privado')} className="min-h-11 rounded-xl bg-[#176B5B] px-4 text-sm font-bold text-white">Mi panel</button>
               <button type="button" disabled={loggingOut} onClick={() => void recoverSession()} className="min-h-11 rounded-xl border border-[#176B5B] px-4 text-sm font-bold">Comprobar sesión</button>
             </div>
           </div>
@@ -99,8 +136,7 @@ export default function PublicApp({ initialPage, catalogService = referenceCatal
       {pendingDestination && (
         <aside className="fixed top-20 left-4 right-4 z-50 mx-auto max-w-lg rounded-2xl border border-[#BFE8D9] bg-white p-4 text-[#17312D] shadow-xl">
           <div role="status" aria-live="polite">
-            <p className="font-bold">{pendingDestination}: pendiente de implementación</p>
-            <p className="mt-1 text-sm text-[#64748B]">Esta funcionalidad se habilitará en una próxima etapa. Por ahora puedes recorrer las páginas públicas.</p>
+            <p className="font-bold">{pendingDestination} no disponible</p>
           </div>
           <button type="button" onClick={() => setPendingDestination(null)} className="mt-3 min-h-11 rounded-xl bg-[#176B5B] px-4 text-sm font-bold text-white hover:bg-[#14594C]">Entendido</button>
         </aside>

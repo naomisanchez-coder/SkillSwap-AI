@@ -72,8 +72,7 @@ export default function CreditsHubPage({ state }: { state: BookingLedger }) {
 
         <aside className="space-y-5">
           <section className="rounded-[20px] border border-[#E4EBE7] bg-white p-6">
-            <p className="text-xs font-extrabold uppercase tracking-[0.12em] text-[#176B5B]">Reglas provisionales</p>
-            <h2 className="mt-2 text-xl font-bold">Uso académico</h2>
+            <h2 className="text-xl font-bold">Costos de mentoría</h2>
             <div className="mt-5 divide-y divide-[#E4EBE7] text-sm">
               {(Object.entries(ACADEMIC_CREDIT_CONFIG.sessionCosts) as Array<[string, number]>).map(([duration, credits]) => (
                 <div key={duration} className="py-3 flex justify-between"><span>{duration} minutos</span><strong>{credits} créditos</strong></div>
@@ -90,7 +89,7 @@ export default function CreditsHubPage({ state }: { state: BookingLedger }) {
             <p className="mt-4 font-bold">Reconocimiento al mentor</p>
             <p className="mt-2 text-sm leading-6 text-[#64748B]">Cuando el mentor y el estudiante confirman que la sesión se realizó, el mentor recibe el 100 % de su costo en créditos académicos.</p>
           </div>
-        <div className="rounded-[20px] bg-[#F7F7F2] border border-[#E4EBE7] p-6"><h2 className="font-bold">Cancelaciones</h2><p className="mt-2 text-sm leading-6 text-[#64748B]">Puedes cancelar una reserva próxima con al menos 12 horas de anticipación para recuperar los créditos retenidos. Si hay una discrepancia, permanecen retenidos hasta la revisión administrativa.</p></div>
+        <div className="rounded-[20px] bg-[#F7F7F2] border border-[#E4EBE7] p-6"><h2 className="font-bold">Cancelaciones</h2><p className="mt-2 text-sm leading-6 text-[#64748B]">{state.serverManaged ? 'Consulta las devoluciones confirmadas en el historial de movimientos.' : 'Puedes cancelar una reserva próxima con al menos 12 horas de anticipación para recuperar los créditos retenidos. Si hay una discrepancia, permanecen retenidos hasta la revisión administrativa.'}</p></div>
         </aside>
       </div>
     </main>

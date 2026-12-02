@@ -12,7 +12,8 @@ export function MentorDashboardPage({ workspace: state, onAvailability, onEarnin
   const mentorSessions = state.sessions;
   const completed = mentorSessions.filter(item => item.status === 'completed');
   const reviews = state.reviews;
-  const averageRating = reviews.length
+  const ratingCount = state.serverStats?.ratingCount ?? reviews.length;
+  const averageRating = state.serverStats ? state.serverStats.rating : reviews.length
     ? Math.round((reviews.reduce((sum, review) => sum + review.rating, 0) / reviews.length) * 10) / 10
     : 0;
   const supportHours = completed.reduce((sum, session) => sum + session.duration, 0) / 60;
@@ -21,7 +22,7 @@ export function MentorDashboardPage({ workspace: state, onAvailability, onEarnin
       <div className="max-w-[1180px] mx-auto">
         <section className="rounded-[24px] bg-[#DCEBDD] border border-[#C9D8CC] p-5 sm:p-7 md:p-9 flex flex-col sm:flex-row sm:items-center justify-between gap-4"><div><Badge variant="primary">Modo mentor</Badge><h1 ref={heading} tabIndex={-1} className="mt-3 text-3xl md:text-4xl font-extrabold">Mi panel de mentor</h1><p className="mt-2 text-[#52645F]">Organiza tus mentorías y revisa tu participación académica.</p></div><Button variant="outline" onClick={onStudentMode}>Volver al modo estudiante</Button></section>
         <section className="grid sm:grid-cols-2 xl:grid-cols-3 gap-4 mt-8">
-          {[['Sesiones próximas', mentorSessions.filter(item => ['upcoming', 'active', 'validation'].includes(item.status)).length], ['Sesiones completadas', completed.length], ['Horas de apoyo', supportHours.toLocaleString('es-PE', { maximumFractionDigits: 1 })], ['Créditos académicos', completed.reduce((sum, item) => sum + item.credits, 0)], ['Promedio', reviews.length ? averageRating.toFixed(1) : 'Aún sin valoraciones'], ['Reseñas recibidas', reviews.length]].map(([label, value]) => <Card key={String(label)} className="p-5"><p className="text-3xl font-bold text-[#24685F]">{String(value)}</p><p className="text-sm text-[#64748B] mt-1">{String(label)}</p></Card>)}
+          {[['Sesiones próximas', mentorSessions.filter(item => ['upcoming', 'active', 'validation'].includes(item.status)).length], ['Sesiones completadas', completed.length], ['Horas de apoyo', supportHours.toLocaleString('es-PE', { maximumFractionDigits: 1 })], ['Créditos académicos', state.serverStats?.earned ?? completed.reduce((sum, item) => sum + item.credits, 0)], ['Promedio', averageRating && ratingCount ? averageRating.toFixed(1) : 'Aún sin valoraciones'], ['Reseñas recibidas', ratingCount]].map(([label, value]) => <Card key={String(label)} className="p-5"><p className="text-3xl font-bold text-[#24685F]">{String(value)}</p><p className="text-sm text-[#64748B] mt-1">{String(label)}</p></Card>)}
         </section>
         <div className="grid lg:grid-cols-[1fr_320px] gap-6 mt-8">
           <Card className="p-6"><p className="text-xl font-bold text-[#111827]">Próximas mentorías</p>{mentorSessions.filter(item => item.status === 'upcoming').length === 0 ? <div className="mt-5 py-12 text-center border border-dashed border-[#CBD5E1] rounded-xl"><p className="font-semibold text-[#111827]">No hay nuevas reservas como mentor</p><p className="text-sm text-[#64748B] mt-1">Las reservas recibidas aparecerán aquí con el estado del enlace externo.</p></div> : <div className="mt-5 space-y-3">{mentorSessions.filter(item => item.status === 'upcoming').map(item => <div key={item.id} className="p-4 rounded-xl bg-[#F8FAFC] break-words"><p className="font-semibold text-[#111827]">{item.learnerName} · {item.skill}</p><p className="text-sm text-[#64748B] mt-1">{formatSessionSchedule(item.date, item.time)} · {item.duration} min · Virtual</p><p className="mt-2 text-xs text-[#60716C]">{hasAssignedMeeting(item) ? meetingPlatformLabel(item.meetingPlatform) : 'Enlace pendiente'}</p><Button className="mt-3" size="sm" disabled={!hasAssignedMeeting(item)} onClick={() => { openMeeting(item); }}>{hasAssignedMeeting(item) ? 'Abrir sesión' : 'Enlace pendiente'}</Button></div>)}</div>}</Card>
@@ -54,10 +55,10 @@ export function MentorReviewsPage({ workspace: state }: { workspace: MentorWorks
 export function MentorEarningsPage({ workspace: state, onBack }: { workspace: MentorWorkspace; onBack: () => void }) {
   const heading = usePageHeading();
   const completed = state.sessions.filter(item => item.status === 'completed');
-  const mentorShare = completed.reduce((sum, item) => sum + item.credits, 0);
+  const mentorShare = state.serverStats?.earned ?? completed.reduce((sum, item) => sum + item.credits, 0);
   const supportHours = completed.reduce((sum, session) => sum + session.duration, 0) / 60;
   const taughtSkills = Array.from(new Set(completed.map(session => session.skill)));
-  const pendingShare = Math.round(state.sessions
+  const pendingShare = state.serverStats?.pendingSettlement ?? Math.round(state.sessions
     .filter(item => ['upcoming', 'active', 'validation', 'review'].includes(item.status))
     .reduce((total, item) => total + item.credits, 0) * 10) / 10;
   return (

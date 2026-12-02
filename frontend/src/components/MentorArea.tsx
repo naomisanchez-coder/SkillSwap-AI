@@ -3,7 +3,7 @@ import { Button } from './Button';
 import { MentorShell, type MentorDestination } from './AppShell';
 import { ProfilePage, SkillsPage } from '../pages/AccountMentorPages';
 import { MentorDashboardPage, MentorEarningsPage, MentorReviewsPage } from '../pages/MentorPages';
-import { MentorAvailabilityPage, MentorOffersPage } from '../pages/MentorSettingsPages';
+import { MentorAvailabilityPage, MentorAvailabilitySlotsPage, MentorOffersPage } from '../pages/MentorSettingsPages';
 import SessionsHubPage from '../pages/SessionsHubPage';
 import type { MentorService } from '../services/mentor';
 import type { StudentService } from '../services/student';
@@ -40,11 +40,13 @@ export function MentorArea({ active, service, studentService, accountService, pr
   return <MentorShell active={active} userName={profile.name} userPhoto={photo.url || profile.photo} notifications={notifications.filter(item => item.userId === profile.id && item.target === 'mentor-sessions')} onReadNotification={onReadNotification} onOpenNotification={onOpenNotification} onNavigate={onNavigate} onStudentMode={onStudentMode} onPublicHome={onPublicHome} onLogout={onLogout}>
     {active === 'mentor-dashboard' && <MentorDashboardPage workspace={workspace} onAvailability={() => onNavigate('availability')} onEarnings={() => onNavigate('earnings')} onStudentMode={onStudentMode} />}
     {active === 'offers' && <MentorOffersPage workspace={workspace} service={service} onChanged={acceptWorkspace} onAvailability={() => onNavigate('availability')} />}
-    {active === 'availability' && <MentorAvailabilityPage workspace={workspace} service={service} onChanged={acceptWorkspace} onBack={() => onNavigate('mentor-dashboard')} />}
+    {active === 'availability' && (workspace.availabilitySlots && service.saveAvailabilitySlots
+      ? <MentorAvailabilitySlotsPage slots={workspace.availabilitySlots} save={service.saveAvailabilitySlots} onChanged={acceptWorkspace} onBack={() => onNavigate('mentor-dashboard')} />
+      : <MentorAvailabilityPage workspace={workspace} service={service} onChanged={acceptWorkspace} onBack={() => onNavigate('mentor-dashboard')} />)}
     {active === 'sessions' && <SessionsHubPage key={sessionSelection?.key ?? 'list'} initialSessionId={sessionSelection?.id} ledger={workspace.ledger} service={studentService} mentorAction={service.updateSession} onChanged={acceptLedger} onExplore={() => onNavigate('mentor-dashboard')} />}
     {active === 'earnings' && <MentorEarningsPage workspace={workspace} onBack={() => onNavigate('mentor-dashboard')} />}
     {active === 'reviews' && <MentorReviewsPage workspace={workspace} />}
     {active === 'skills' && <SkillsPage profile={profile} requests={workspace.approved} service={accountService} onNew={onApplication} onEdit={onApplication} onEditPreferences={onEditPreferences} />}
-    {active === 'profile' && <ProfilePage profile={profile} photo={photo} service={accountService} onChanged={onAccount} onEditPreferences={onEditPreferences} onLogout={onLogout} mentorSummary={{ approvedSkills: [...new Set(workspace.approved.map(item => item.skill))], publishedOffers: workspace.approved.filter(item => workspace.settings.offers[item.id]?.active).length, averageRating: workspace.reviews.length ? workspace.reviews.reduce((sum, item) => sum + item.rating, 0) / workspace.reviews.length : 0, reviewCount: workspace.reviews.length }} />}
+    {active === 'profile' && <ProfilePage profile={profile} photo={photo} service={accountService} onChanged={onAccount} onEditPreferences={onEditPreferences} mentorSummary={{ approvedSkills: [...new Set(workspace.approved.map(item => item.skill))], publishedOffers: workspace.approved.filter(item => workspace.settings.offers[item.id]?.active).length, averageRating: workspace.reviews.length ? workspace.reviews.reduce((sum, item) => sum + item.rating, 0) / workspace.reviews.length : 0, reviewCount: workspace.reviews.length }} />}
   </MentorShell>;
 }

@@ -45,8 +45,9 @@ export default function SessionsHubPage({ ledger, service, onChanged, onExplore,
     inFlight.current = true; setBusy(true); setError('');
     try {
       const next = mentorAction ? await mentorAction(action as MentorSessionAction) : await service.updateSession(action as SessionAction);
+      const cancellation = action.type === 'cancel' ? next.sessions.find(session => session.id === action.sessionId) : undefined;
       onChanged(next); setDialog(null);
-      setMessage(action.type === 'meeting' ? 'Enlace de sesión guardado.' : action.type === 'cancel' ? 'Reserva cancelada y créditos devueltos.' : action.type === 'validate' ? 'Sesión completada. Créditos liberados al mentor.' : action.type === 'report' ? 'Incidencia enviada. Los créditos siguen retenidos.' : action.type === 'start' ? 'Sesión iniciada.' : action.type === 'perform' ? 'Mentoría marcada como realizada. Pendiente de confirmación del estudiante; los créditos siguen retenidos.' : 'Valoración enviada.');
+      setMessage(action.type === 'meeting' ? 'Enlace de sesión guardado.' : action.type === 'cancel' ? (cancellation?.refundStatus ? 'Reserva cancelada. ' + cancellation.refundStatus + '.' : 'Reserva cancelada.') : action.type === 'validate' ? 'Sesión completada. Créditos liberados al mentor.' : action.type === 'report' ? 'Incidencia enviada. Los créditos siguen retenidos.' : action.type === 'start' ? 'Sesión iniciada.' : action.type === 'perform' ? 'Mentoría marcada como realizada. Pendiente de confirmación del estudiante; los créditos siguen retenidos.' : 'Valoración enviada.');
       if (action.type !== 'meeting') setTab(action.type === 'cancel' ? 'cancelled' : action.type === 'report' ? 'review' : action.type === 'start' ? 'active' : action.type === 'perform' ? 'validation' : 'completed');
       requestAnimationFrame(() => heading.current?.focus());
     } catch (caught) { setError(caught instanceof BookingError ? caught.message : 'No pudimos guardar el cambio. Vuelve a intentarlo.'); }
@@ -82,8 +83,13 @@ export default function SessionsHubPage({ ledger, service, onChanged, onExplore,
               <p className="mt-2 text-sm text-[#60716C]">{formatSessionSchedule(session.date, session.time)} · {session.duration} min · {session.credits} créditos</p>
               <p className="mt-2 text-xs font-semibold text-[#52645F]">Mentoría virtual · {hasAssignedMeeting(session) ? meetingPlatformLabel(session.meetingPlatform) : 'Enlace pendiente'}</p>
               {confirmations(session)}
+<<<<<<< Updated upstream
               {!mentorAction && session.status === 'upcoming' && <p className="mt-2 text-xs text-[#60716C]">{canCancelSession(session, new Date(clock)) ? 'Cancelación disponible con devolución: mínimo 12 horas de anticipación.' : 'Cancelación no disponible: se requiere un mínimo de 12 horas de anticipación.'}</p>}
               {session.status === 'cancelled' && <p className="mt-2 text-sm text-[#B54747]">{session.cancellationReason} · {session.refundStatus}</p>}
+=======
+              {!mentorAction && session.status === 'upcoming' && <p className="mt-2 text-xs text-[#60716C]">{session.serverManaged ? 'Puedes cancelar antes del inicio de la sesión.' : canCancelSession(session, new Date(clock)) ? 'Cancelación disponible con devolución: mínimo 12 horas de anticipación.' : 'Cancelación no disponible: se requiere un mínimo de 12 horas de anticipación.'}</p>}
+              {session.status === 'cancelled' && <p className="mt-2 text-sm text-[#B54747]">{[session.cancellationReason || 'Cancelación registrada', session.refundStatus].filter(Boolean).join(' · ')}</p>}
+>>>>>>> Stashed changes
               {incident && <p className="mt-2 text-sm text-[#92400E]">Pendiente de revisión administrativa: {incident.reason}. Créditos retenidos.</p>}
               {session.rated && <p className="mt-2 text-sm text-[#24685F]">Reseña enviada · {session.rating}/5 estrellas</p>}
             </div>
@@ -94,7 +100,11 @@ export default function SessionsHubPage({ ledger, service, onChanged, onExplore,
               {!mentorAction && session.status === 'validation' && <Button onClick={() => open('validate', session.id)}>Validar sesión</Button>}
               {mentorAction && session.status === 'upcoming' && <Button disabled={busy} variant="secondary" onClick={() => void submit({ type: 'start', sessionId: session.id })}>Iniciar sesión</Button>}
               {mentorAction && session.status === 'active' && <Button onClick={() => open('perform', session.id)}>Marcar realizada</Button>}
+<<<<<<< Updated upstream
               {['upcoming', 'active', 'validation'].includes(session.status) && <Button variant="ghost" onClick={() => open('report', session.id)}>Reportar incidencia</Button>}
+=======
+              {!ledger.serverManaged && ['upcoming', 'active', 'validation'].includes(session.status) && <Button variant="ghost" onClick={() => open('report', session.id)}>Reportar incidencia</Button>}
+>>>>>>> Stashed changes
               {!mentorAction && session.status === 'completed' && !session.rated && <Button onClick={() => open('rate', session.id)}>Valorar mentor</Button>}
             </div>
           </div>
@@ -113,9 +123,15 @@ export default function SessionsHubPage({ ledger, service, onChanged, onExplore,
         <h3 className="mt-5 font-bold">Historial de la sesión</h3>
         <ol className="mt-3 space-y-3 text-sm">{(selected.history ?? [{ id: `${selected.id}:booked`, at: selected.createdAt, label: 'Reserva confirmada', actor: 'system' }]).map(item => <li key={item.id}><p>{item.label}</p><time className="text-xs text-[#60716C]" dateTime={item.at}>{new Date(item.at).toLocaleString('es-PE', { timeZone: 'America/Lima' })}</time></li>)}</ol>
         {ledger.incidents.filter(item => item.sessionId === selected.id).map(item => <div key={item.id} className="mt-4 rounded-xl bg-[#FFF4D6] p-3 text-sm break-words"><p className="font-semibold">{item.status === 'resolved' ? 'Incidencia resuelta' : item.status === 'closed' ? 'Incidencia cerrada' : 'Pendiente de revisión administrativa'}</p><p>{item.reason}</p>{item.resolutionComment && <p className="mt-2">Resolución: {item.resolutionComment} · {item.resolvedBy}</p>}<p className="mt-1 text-xs">{item.id}</p></div>)}
+<<<<<<< Updated upstream
         {!mentorAction && selected.status === 'upcoming' && <p className="mt-5 rounded-xl bg-[#F7F7F2] p-4 text-sm">Puedes cancelar con devolución hasta 12 horas antes de la sesión. Pasado ese plazo, puedes reportar una incidencia.</p>}
       </>}
       {dialog.type === 'cancel' && <><p className="text-sm leading-6 text-[#60716C]">Se cancelará la sesión de {selected.skill} con {selected.mentorName}. Puedes cancelar reservas próximas con al menos 12 horas de anticipación. Los {selected.credits} créditos retenidos se devolverán una sola vez a tu saldo disponible.</p><div className="mt-6 flex flex-col-reverse sm:flex-row justify-end gap-2"><Button disabled={busy} variant="outline" onClick={close}>Conservar reserva</Button><Button disabled={busy} onClick={() => void submit({ type: 'cancel', sessionId: selected.id })}>{busy ? 'Guardando…' : 'Confirmar cancelación'}</Button></div></>}
+=======
+        {!mentorAction && selected.status === 'upcoming' && <p className="mt-5 rounded-xl bg-[#F7F7F2] p-4 text-sm">Puedes cancelar con devolución antes del inicio de la sesión.</p>}
+      </>}
+      {dialog.type === 'cancel' && <><p className="text-sm leading-6 text-[#60716C]">Se cancelará la sesión de {skillLabel(selected.skill)} con {selected.mentorName}. {selected.serverManaged ? 'Consulta el resultado en Mis créditos.' : 'Se devolverán ' + selected.credits + ' créditos retenidos a tu saldo disponible.'}</p><div className="mt-6 flex flex-col-reverse sm:flex-row justify-end gap-2"><Button disabled={busy} variant="outline" onClick={close}>Conservar reserva</Button><Button disabled={busy} onClick={() => void submit({ type: 'cancel', sessionId: selected.id })}>{busy ? 'Guardando…' : 'Confirmar cancelación'}</Button></div></>}
+>>>>>>> Stashed changes
       {dialog.type === 'validate' && <><p className="text-sm leading-6">El mentor confirmó la realización. Confirma solo si la sesión se realizó: se liberarán {selected.credits} créditos al mentor. Si no estás de acuerdo, cierra este diálogo y reporta una incidencia.</p>{confirmations(selected)}<Button full disabled={busy} className="mt-5" onClick={() => void submit({ type: 'validate', sessionId: selected.id })}>{busy ? 'Guardando…' : 'Confirmar y liberar créditos'}</Button></>}
       {dialog.type === 'perform' && <><p className="text-sm leading-6">Confirma que realizaste esta mentoría. Los {selected.credits} créditos seguirán retenidos hasta que el estudiante confirme que la sesión se realizó.</p><Button full disabled={busy} className="mt-5" onClick={() => void submit({ type: 'perform', sessionId: selected.id })}>{busy ? 'Guardando…' : 'Confirmar mentoría realizada'}</Button></>}
       {dialog.type === 'report' && <form onSubmit={event => { event.preventDefault(); void submit({ type: 'report', sessionId: selected.id, category, reason }); }}>
