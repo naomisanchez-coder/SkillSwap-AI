@@ -420,7 +420,7 @@ Migración: `001_auth_foundation.sql`, validada en `skillswap_ai_test_auth` y ap
 | `student_profiles` | Un perfil por usuario, FK compuesta que exige `STUDENT`, carrera/ciclo existentes y onboarding booleano; sin cuenta de mentor |
 | `email_verifications` | UUID de desafío, propietario, HMAC de 32 bytes y versión de clave, intentos configurables, estados y fechas coherentes |
 | `auth_sessions` | Digest de 32 bytes del identificador opaco, propietario, HMAC CSRF, última actividad, vencimientos absoluto/inactivo, revocación y preferencia remember |
-| `credit_transactions` | Importe entero no nulo/cero, motivo, referencia única, vínculo opcional a desafío del mismo usuario y concesión inicial única; 010 admite 20 histórico y 40 vigente, mientras el servicio emite exclusivamente 40 |
+| `credit_transactions` | Importe entero no nulo/cero, motivo, referencia única, vínculo opcional a desafío del mismo usuario y concesión inicial única; 010 admite 20 histórico y 40 vigente, mientras el servicio emite exclusivamente 40. El complemento histórico usa un motivo separado y nunca sustituye la concesión original |
 | `schema_migrations` | Versión única, SHA-256 y fecha UTC, insertados solo al terminar la secuencia sin errores |
 
 Los IDs deben generarse en servidor. TECSUP sigue siendo una institución fija de dominio, no un valor editable por React. La gramática pendiente no se inventa en SQL: la restricción estudiantil impone dominio exacto, punto interior, ausencia de puntos consecutivos y de `+`; el servicio de registro implementa la validación más estricta aprobada. El hash codificado requiere prefijo `$` y longitud mínima, pero SQL no prueba que sea un hash criptográfico válido; esa responsabilidad corresponde al servicio de contraseñas.

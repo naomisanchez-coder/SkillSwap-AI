@@ -81,8 +81,14 @@ definidas en estos términos y en la lógica vigente.
 
 Los créditos son unidades internas de finalidad académica, sin valor monetario. No se compran, venden, canjean
 por dinero ni transfieren libremente. Una cuenta estudiantil nueva recibe 40 créditos una sola vez después de
-verificar correctamente su correo. Las concesiones históricas de 20 créditos se conservan sin ajustes
-retroactivos.
+verificar correctamente su correo.
+
+Como política extraordinaria de transición, una cuenta estudiantil histórica elegible cuya concesión inicial
+válida fue de 20 créditos recibe un único movimiento complementario de 20 créditos. El complemento no modifica
+ni sustituye el movimiento original, no fija el saldo actual en 40 y no altera créditos utilizados, retenidos,
+reembolsados o ganados. Se registra separadamente en el libro contable, con referencia única, y no puede
+concederse una segunda vez. Las cuentas administrativas y las cuentas que recibieron originalmente 40 créditos
+no son elegibles.
 
 Reservas, retenciones, reembolsos y liquidaciones se registran en el libro contable de la plataforma. Registrar,
 iniciar sesión, reenviar códigos o recuperar una contraseña no concede créditos adicionales.

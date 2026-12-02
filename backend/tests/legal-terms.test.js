@@ -20,4 +20,7 @@ test('terms 1.2.0 remain an inactive draft and preserve immutable 1.1.0', async 
   assert.match(draft, /AWAITING_VALIDATION/);
   assert.match(draft, /COMPLETED/);
   assert.match(draft, /estudiante participante la valida/);
+  assert.match(draft, /movimiento complementario de 20 créditos/);
+  assert.match(draft, /no fija el saldo actual en 40/);
+  assert.match(draft, /no puede\s+concederse una segunda vez/);
 });

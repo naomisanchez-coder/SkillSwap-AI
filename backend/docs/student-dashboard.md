@@ -8,7 +8,7 @@ Las recomendaciones se consultan mediante su endpoint especializado. El dashboar
 
 ## Fuente de verdad
 
-`credit_transactions` es el único libro contable. El saldo actual es `SUM(amount)` para el estudiante autenticado; sin movimientos es cero. La concesión vigente de 40 procede exclusivamente de `INITIAL_EMAIL_VERIFICATION`, protegida por la restricción única creada en 001. La migración 010 conserva movimientos históricos de 20 sin abonos retroactivos. Consultar Inicio o Mis créditos nunca crea movimientos.
+`credit_transactions` es el único libro contable. El saldo actual es `SUM(amount)` para el estudiante autenticado; sin movimientos es cero. La concesión vigente de 40 procede exclusivamente de `INITIAL_EMAIL_VERIFICATION`, protegida por la restricción única creada en 001. La transición histórica aprobada en principio utiliza un movimiento separado `HISTORICAL_INITIAL_CREDIT_COMPLEMENT` de +20, sin modificar la concesión original ni fijar el saldo actual. Consultar Inicio o Mis créditos nunca crea movimientos.
 
 Saldo e historial paginado se leen en una misma transacción MySQL para conservar una vista coherente. Los movimientos se ordenan por `created_at DESC, id DESC`. El cursor opaco conserva esa frontera; no contiene cookies, credenciales ni identificadores de otro usuario.
 
@@ -68,7 +68,10 @@ Admite `limit` entre 1 y 50, con valor predeterminado 20, y el `cursor` opaco de
 }
 ```
 
-`reason` es un código estable de negocio para que React presente una etiqueta localizada. La referencia es informativa y no autoriza operaciones. La ausencia de movimientos devuelve saldo cero, arreglo vacío y cursor nulo.
+`reason` es un código estable de negocio para que React presente una etiqueta localizada. React debe reconocer
+`HISTORICAL_INITIAL_CREDIT_COMPLEMENT` como complemento único de transición, no como compra, reembolso o nueva
+verificación. La referencia es informativa y no autoriza operaciones. La ausencia de movimientos devuelve saldo
+cero, arreglo vacío y cursor nulo.
 
 ## Dependencias actuales
 
