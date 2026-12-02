@@ -41,6 +41,7 @@ import { createAdminRepository } from './modules/admin/admin.repository.js';
 import { createAdminService } from './modules/admin/admin.service.js';
 import { createLegalRepository } from './modules/auth/legal.repository.js';
 import { createLegalService } from './modules/auth/legal.service.js';
+import { createLegalDocuments } from './modules/auth/legal-documents.js';
 
 let database;
 let emailService;
@@ -55,6 +56,7 @@ let bookingService;
 let aiService;
 let adminService;
 let legalService;
+const legalDocuments = createLegalDocuments();
 let server;
 let closing = false;
 async function shutdown(code = 0) {
@@ -157,7 +159,8 @@ try {
   });
   server = createServer(createApp({ database, origins: config.origins, emailService, verificationService,
     loginService, sessionService, cookie, recoveryService, studentService, mentorService, exploreService,
-    bookingService, aiService, adminService, legalHistoryAvailable, legalService, trustProxyHops }));
+    bookingService, aiService, adminService, legalHistoryAvailable, legalService, legalDocuments,
+    trustProxyHops }));
   server.on('error', () => {
     console.error('HTTP server failed');
     void shutdown(1);

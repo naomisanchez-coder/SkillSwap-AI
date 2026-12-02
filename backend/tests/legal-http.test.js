@@ -22,6 +22,30 @@ const sessionService = {
   },
 };
 
+test('documentos legales vigentes son públicos, no mutan consentimiento y validan origen', async () => {
+  let reads = 0;
+  const legalDocuments = { async current() { reads++; return {
+    terms: { version: '1.1.0', content: '# Términos vigentes' },
+    privacy: { version: '1.0.0', content: '# Privacidad vigente' },
+  }; } };
+  await withApp({ legalDocuments }, async base => {
+    const response = await fetch(`${base}/api/auth/legal-documents`, { headers: {
+      Origin: 'http://localhost:5173',
+    } });
+    assert.equal(response.status, 200);
+    assert.equal(response.headers.get('cache-control'), 'no-store');
+    assert.deepEqual(await response.json(), {
+      terms: { version: '1.1.0', content: '# Términos vigentes' },
+      privacy: { version: '1.0.0', content: '# Privacidad vigente' },
+    });
+    assert.equal(reads, 1);
+    assert.equal((await fetch(`${base}/api/auth/legal-documents`, { headers: {
+      Origin: 'https://origen-no-autorizado.example',
+    } })).status, 403);
+    assert.equal(reads, 1);
+  });
+});
+
 test('contratos legales requieren sesión y GET no registra aceptación', async () => {
   let reads = 0;
   const legalService = { async status(userId) { reads++; assert.equal(userId, 'user'); return {

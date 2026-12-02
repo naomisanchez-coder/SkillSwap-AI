@@ -2,7 +2,7 @@
 
 ## Estado de la entrega
 
-El backend estudiantil está implementado y cubierto por pruebas automatizadas y validaciones reales sobre MySQL aislado. La base local `skillswap_ai_demo` conserva migraciones 001–011 y catálogos; la migración legal 012 está preparada pero no aplicada. Los tres mentores ficticios permanecen como historial, pero sus ofertas y horarios están desactivados y no son descubribles. Esto no significa que las pantallas React estén integradas o validadas visualmente: esa comprobación debe realizarse posteriormente en `develop`.
+El backend estudiantil está implementado y cubierto por pruebas automatizadas y validaciones reales sobre MySQL aislado. La base local `skillswap_ai_demo` conserva migraciones 001–012 y catálogos; la migración legal 012 está aplicada, pero los términos 1.2.0 continúan inactivos. Los tres mentores ficticios permanecen como historial, pero sus ofertas y horarios están desactivados y no son descubribles. Esto no significa que las pantallas React estén integradas o validadas visualmente: esa comprobación debe realizarse posteriormente en `develop`.
 
 Funcionalidades disponibles:
 
@@ -59,8 +59,9 @@ Autenticación:
 - `POST /api/auth/logout`
 - `POST /api/auth/password-recovery/request`
 - `POST /api/auth/password-recovery/reset`
-- `GET /api/auth/legal-status` (disponible después de aplicar 012)
-- `POST /api/auth/legal-acceptance` (disponible después de aplicar 012; exige CSRF)
+- `GET /api/auth/legal-documents` (público, solo versiones vigentes; no registra aceptación)
+- `GET /api/auth/legal-status` (sesión requerida)
+- `POST /api/auth/legal-acceptance` (sesión y CSRF; solo aceptación explícita)
 
 Estudiante:
 
@@ -124,7 +125,7 @@ ADMIN:
 ## Contratos que deben contrastarse con React
 
 1. Usar los nombres JSON documentados; no adaptar silenciosamente `career`, `cycle`, `skillId`, `mentorId`, `sessionId`, `verificationId`, `remember` ni los campos de consentimiento.
-   En `POST /api/auth/register`, React debe enviar `termsVersion: "1.1.0"`, `privacyVersion: "1.0.0"` y `termsAccepted: true` solo después de una aceptación explícita; el backend rechaza versiones distintas. `1.2.0` es un borrador inactivo. Tras aplicar 012, React debe consultar `legal-status` y nunca registrar `legal-acceptance` sin una acción explícita y casillas no preseleccionadas.
+   React debe obtener el texto vigente desde `GET /api/auth/legal-documents`. En `POST /api/auth/register`, debe enviar `termsVersion: "1.1.0"`, `privacyVersion: "1.0.0"` y `termsAccepted: true` solo después de una aceptación explícita; el backend rechaza versiones distintas. `1.2.0` es un borrador inactivo. Para usuarios autenticados debe consultar `legal-status` y nunca registrar `legal-acceptance` sin una acción explícita y casillas no preseleccionadas.
 2. Tratar identificadores como cadenas opacas y fechas como ISO-8601 UTC; la presentación local corresponde a la UI.
 3. No calcular en el navegador costos, estados, saldo, retenciones, reembolsos ni permisos. El backend es la fuente de verdad.
 4. Presentar los códigos de error de `{error:{code,message,fields}}`; `fields` solo aparece en validaciones.

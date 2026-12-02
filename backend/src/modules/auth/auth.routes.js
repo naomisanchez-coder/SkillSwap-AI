@@ -9,11 +9,11 @@ import { createRegistrationLimiter } from './registration.limiter.js';
 import { readSessionCookie } from './session-security.js';
 
 export function createAuthRouter(database, origins, emailService, verificationService, loginService, sessionService,
-  cookie, recoveryService, { legalHistoryAvailable = false, legalService } = {}) {
+  cookie, recoveryService, { legalHistoryAvailable = false, legalService, legalDocuments } = {}) {
   const router = Router();
   const controller = createAuthController(createAuthService(createAuthRepository(database,
     { legalHistoryAvailable })), emailService,
-    verificationService, loginService, sessionService, cookie, recoveryService, legalService);
+    verificationService, loginService, sessionService, cookie, recoveryService, legalService, legalDocuments);
   const browserOrigin = (request, response, next) => {
     response.set('Cache-Control', 'no-store');
     if (request.get('origin') && !origins.includes(request.get('origin'))) return next(new PublicError('FORBIDDEN'));
@@ -64,6 +64,7 @@ export function createAuthRouter(database, origins, emailService, verificationSe
   router.post('/password-recovery/request', browserOrigin, publicMutation,
     controller.requestPasswordRecovery);
   router.post('/password-recovery/reset', browserOrigin, publicMutation, controller.resetPassword);
+  router.get('/legal-documents', browserOrigin, controller.legalDocuments);
   const authenticated = async (request, response, next) => {
     try {
       if (!sessionService) throw new PublicError('SERVICE_UNAVAILABLE');

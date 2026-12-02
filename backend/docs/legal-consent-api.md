@@ -14,6 +14,24 @@ El servidor detecta 012 al iniciar. Sin ella, el registro conserva el contrato v
 responden `503 SERVICE_UNAVAILABLE`; no se intenta escribir en una tabla ausente. Con ella, registros nuevos
 guardan ambas aceptaciones dentro de la misma transacción que crea usuario y perfil.
 
+La migración 012 está aplicada en `skillswap_ai_test_auth` y `skillswap_ai_demo`. Su aplicación futura en
+otros esquemas continúa siendo una operación independiente. Ningún esquema activa por ello los términos 1.2.0.
+
+## `GET /api/auth/legal-documents`
+
+Es una consulta pública de solo lectura, validada por origen cuando el navegador envía `Origin`. Devuelve
+`Cache-Control:no-store` y exclusivamente el texto de las versiones vigentes controladas por el servidor:
+
+```json
+{
+  "terms": { "version": "1.1.0", "content": "<Markdown vigente>" },
+  "privacy": { "version": "1.0.0", "content": "<Markdown vigente>" }
+}
+```
+
+No requiere sesión y no registra consentimiento. El borrador 1.2.0 no se publica mediante este contrato
+mientras la política activa siga en 1.1.0. Una versión activa sin documento permitido falla cerrada con 503.
+
 ## `GET /api/auth/legal-status`
 
 Requiere cookie de sesión activa y origen permitido cuando se envía `Origin`. Devuelve `Cache-Control:no-store`:
@@ -60,3 +78,10 @@ formato que `legal-status`.
 La activación necesita una decisión separada que cambie la política del servidor, coordine React y defina
 qué operaciones requieren reaceptación. React nunca debe preseleccionar casillas, enviar aceptación en segundo
 plano ni calcular la política de cancelación. Hasta esa autorización, `1.2.0` no se acepta por la API.
+
+La propuesta técnica de transición exige aceptación 1.2.0 de estudiante y mentor antes de crear una nueva
+reserva. No bloquearía login, logout, recuperación, consulta de documentos/estado legal, aceptación explícita,
+lecturas de perfil o créditos ni las acciones necesarias para resolver sesiones e incidencias ya existentes.
+El tratamiento de reservas creadas antes de la activación requiere todavía aprobación expresa: aplicar la
+regla nueva o persistir la versión contractual de cada reserva. React puede advertir que falta aceptación,
+pero el backend debe volver a comprobarla y nunca inferirla de una navegación o casilla preseleccionada.

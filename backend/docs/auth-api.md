@@ -67,15 +67,17 @@ Regenerar el identificador al autenticar. Revocar la sesión en servidor al cerr
 
 React envía `credentials: 'include'` en operaciones de sesión. Express deberá habilitar credenciales CORS únicamente para orígenes permitidos. Usar un host consistente en desarrollo; `localhost` y `127.0.0.1` no son intercambiables para cookies. Evaluar cookies y HTTPS en el despliegue final sin relajar controles de producción.
 
-### Estado y aceptación legal versionada (preparados, no activos en demo)
+### Estado y aceptación legal versionada (esquema preparado; 1.2.0 no activo)
 
 Los términos vigentes continúan en `1.1.0` y privacidad en `1.0.0`; `1.2.0` es un borrador no vigente. La
-migración aditiva `012_legal_acceptance_history` está preparada para conservar una aceptación por usuario,
-tipo y versión, además de cargar únicamente el consentimiento histórico ya registrado. No se ha aplicado a
-demo ni principal y no activa reaceptación.
+migración aditiva `012_legal_acceptance_history` conserva una aceptación por usuario, tipo y versión, además
+de cargar únicamente el consentimiento histórico ya registrado. Está aplicada en la base aislada y demo; no
+está aplicada en la principal y, por sí sola, no activa reaceptación.
 
-Después de aplicar 012, `GET /api/auth/legal-status` requiere sesión y devuelve versiones vigentes, historial
-y `requiresAcceptance`. `POST /api/auth/legal-acceptance` requiere sesión, origen permitido, JSON y
+`GET /api/auth/legal-documents` es público, de solo lectura y devuelve exclusivamente el texto de las versiones
+vigentes controladas por servidor; no registra aceptación. Con 012, `GET /api/auth/legal-status` requiere sesión
+y devuelve versiones vigentes, historial y `requiresAcceptance`. `POST /api/auth/legal-acceptance` requiere
+sesión, origen permitido, JSON y
 `X-CSRF-Token`; acepta únicamente `termsAccepted:true`, `privacyAccepted:true` y las versiones vigentes
 controladas por servidor. Sin 012 ambos contratos fallan cerrados con `503`, mientras registro conserva
 `1.1.0`/`1.0.0`. Contrato completo: [legal-consent-api.md](legal-consent-api.md).
