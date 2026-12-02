@@ -39,6 +39,8 @@ import { createAiRepository } from './modules/student/ai.repository.js';
 import { createPrivateFileReader } from './modules/student/private-file-reader.js';
 import { createAdminRepository } from './modules/admin/admin.repository.js';
 import { createAdminService } from './modules/admin/admin.service.js';
+import { createLegalRepository } from './modules/auth/legal.repository.js';
+import { createLegalService } from './modules/auth/legal.service.js';
 
 let database;
 let emailService;
@@ -52,6 +54,7 @@ let exploreService;
 let bookingService;
 let aiService;
 let adminService;
+let legalService;
 let server;
 let closing = false;
 async function shutdown(code = 0) {
@@ -128,6 +131,10 @@ try {
   const [operationsMigration] = await database.execute(
     "SELECT 1 present FROM schema_migrations WHERE version='011_operations_safety' LIMIT 1", []);
   const operationsAvailable = operationsMigration.length === 1;
+  const [legalMigration] = await database.execute(
+    "SELECT 1 present FROM schema_migrations WHERE version='012_legal_acceptance_history' LIMIT 1", []);
+  const legalHistoryAvailable = legalMigration.length === 1;
+  if (legalHistoryAvailable) legalService = createLegalService(createLegalRepository(database));
   if (privateStorage) mentorService = createMentorService(createMentorRepository(database, {
     detailsAvailable: detailsMigration.length === 1, operationsAvailable }),
     privateStorage, {
@@ -150,7 +157,7 @@ try {
   });
   server = createServer(createApp({ database, origins: config.origins, emailService, verificationService,
     loginService, sessionService, cookie, recoveryService, studentService, mentorService, exploreService,
-    bookingService, aiService, adminService, trustProxyHops }));
+    bookingService, aiService, adminService, legalHistoryAvailable, legalService, trustProxyHops }));
   server.on('error', () => {
     console.error('HTTP server failed');
     void shutdown(1);

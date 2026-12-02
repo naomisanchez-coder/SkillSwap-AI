@@ -76,7 +76,8 @@ test('hashing rejects unbounded inputs and excess concurrent derivations without
   await Promise.all([one, two]);
 });
 
-function fakeDatabase({ careers = [{ id: 'career-id', is_active: 1 }], cycles = [{ cycle: 3 }], failProfile, duplicate } = {}) {
+function fakeDatabase({ careers = [{ id: 'career-id', is_active: 1 }], cycles = [{ cycle: 3 }], failProfile, duplicate,
+  legalHistoryAvailable = false } = {}) {
   const calls = [];
   const original = new Error('internal failure');
   if (duplicate) original.code = 'ER_DUP_ENTRY';
@@ -97,7 +98,7 @@ function fakeDatabase({ careers = [{ id: 'career-id', is_active: 1 }], cycles = 
     },
     async execute(sql) { calls.push({ sql }); return [[{ id: 'existing-user' }]]; },
   };
-  return { repository: createAuthRepository(database), calls, original };
+  return { repository: createAuthRepository(database, { legalHistoryAvailable }), calls, original };
 }
 const repositoryInput = () => ({ ...valid(), passwordHash: '$synthetic$' + randomBytes(32).toString('hex'),
   termsAcceptedAt: new Date(), termsVersion: 'isolated-test', privacyVersion: 'isolated-test' });
@@ -115,6 +116,20 @@ test('repository creates only pending STUDENT and profile in one transaction wit
   assert.equal(queries[2].values[4], input.passwordHash);
   assert.equal(queries[3].values[0], output.id);
   assert.ok(queries.every((q) => !q.sql.includes('credit_transactions') && !q.sql.includes('auth_sessions')));
+});
+
+test('repository records both explicit legal acceptances only when migration 012 is available', async () => {
+  const f = fakeDatabase({ legalHistoryAvailable: true });
+  const input = repositoryInput();
+  const output = await f.repository.createStudent(input);
+  const legal = f.calls.find(call => typeof call === 'object' &&
+    call.sql.includes('INSERT INTO user_legal_acceptances'));
+  assert.ok(legal);
+  assert.equal(legal.values[1], output.id);
+  assert.equal(legal.values[2], input.termsVersion);
+  assert.equal(legal.values[5], output.id);
+  assert.equal(legal.values[6], input.privacyVersion);
+  assert.equal(f.calls.at(-1), 'commit');
 });
 
 test('repository rejects missing, inactive/ambiguous careers and unauthorized cycles', async () => {

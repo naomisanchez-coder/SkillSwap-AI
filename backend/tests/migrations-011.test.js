@@ -1,10 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { latestMigration, parseMigrationArguments, readMigration, readMigrations } from '../database/migrate.js';
+import { parseMigrationArguments, readMigration, readMigrations } from '../database/migrate.js';
 
 test('011 es aditiva, ordenada y conserva checksums de 001 a 010', async () => {
-  assert.equal(latestMigration, '011_operations_safety');
-  const migrations = await readMigrations(latestMigration);
+  const migrations = await readMigrations('011_operations_safety');
   assert.equal(migrations.length, 11);
   assert.equal(migrations.at(-1).checksum, 'eb5b78a5a53185168d4b2ecca5637b95490c1135f89542ef942f7a7f8a400c2b');
   assert.deepEqual(parseMigrationArguments(['--check', '--through=011_operations_safety']),

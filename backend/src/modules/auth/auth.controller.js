@@ -3,7 +3,7 @@ import { readSessionCookie } from './session-security.js';
 
 export function createAuthController(service, emailService, verificationService, loginService, sessionService,
   cookie = { name: 'skillswap_session', secure: false, rememberMaxAge: 30 * 24 * 60 * 60 * 1000 },
-  recoveryService) {
+  recoveryService, legalService) {
   const cookieOptions = Object.freeze({ httpOnly: true, secure: cookie.secure, sameSite: 'lax', path: '/' });
   return Object.freeze({
     async sendEmailCode(request, response) {
@@ -70,6 +70,16 @@ export function createAuthController(service, emailService, verificationService,
       if (!recoveryService) throw new PublicError('SERVICE_UNAVAILABLE');
       const result = await recoveryService.reset(request.body);
       response.set('Cache-Control', 'no-store').status(200).json(result);
+    },
+    async legalStatus(request, response) {
+      if (!legalService) throw new PublicError('SERVICE_UNAVAILABLE');
+      response.set('Cache-Control', 'no-store').status(200).json(
+        await legalService.status(request.auth.user.id));
+    },
+    async acceptLegal(request, response) {
+      if (!legalService) throw new PublicError('SERVICE_UNAVAILABLE');
+      response.set('Cache-Control', 'no-store').status(200).json(
+        await legalService.accept(request.auth.user.id, request.body));
     },
   });
 }

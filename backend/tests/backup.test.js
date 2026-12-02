@@ -4,7 +4,7 @@ import { createHash } from 'node:crypto';
 import { mkdtemp, mkdir, unlink, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { readMigrations } from '../database/migrate.js';
+import { latestMigration, readMigrations } from '../database/migrate.js';
 import { escapeOptionValue, validateOutputRoot } from '../scripts/backup-demo.js';
 import { validateMigrationHistory, verifyDemoBackup } from '../scripts/verify-demo-backup.js';
 import { validateRestoreConfig } from '../scripts/verify-restored-demo.js';
@@ -75,7 +75,7 @@ test('backup verifier supports historical 001-008 and current-demo 001-010 histo
   for (const [through, count] of [['008_mentor_skill_levels', 8], ['010_initial_credit_policy', 10]]) {
     const { root, manifest, sql } = await fixture(through);
     assert.deepEqual(await validateMigrationHistory(manifest.database.migrations, sql), {
-      latestMigration: through, repositoryLatestMigration: '011_operations_safety', migrationState: 'HISTORICAL',
+      latestMigration: through, repositoryLatestMigration: latestMigration, migrationState: 'HISTORICAL',
     });
     const result = await verifyDemoBackup(root);
     assert.deepEqual({ valid: result.valid, migrations: result.migrationCount, files: result.privateFileCount,

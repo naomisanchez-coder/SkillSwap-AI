@@ -6,12 +6,14 @@ import { createAuthRepository } from './auth.repository.js';
 import { validateEmailRequest } from './email.service.js';
 import { validateVerificationRequest } from './email-verification.service.js';
 import { createRegistrationLimiter } from './registration.limiter.js';
+import { readSessionCookie } from './session-security.js';
 
 export function createAuthRouter(database, origins, emailService, verificationService, loginService, sessionService,
-  cookie, recoveryService) {
+  cookie, recoveryService, { legalHistoryAvailable = false, legalService } = {}) {
   const router = Router();
-  const controller = createAuthController(createAuthService(createAuthRepository(database)), emailService,
-    verificationService, loginService, sessionService, cookie, recoveryService);
+  const controller = createAuthController(createAuthService(createAuthRepository(database,
+    { legalHistoryAvailable })), emailService,
+    verificationService, loginService, sessionService, cookie, recoveryService, legalService);
   const browserOrigin = (request, response, next) => {
     response.set('Cache-Control', 'no-store');
     if (request.get('origin') && !origins.includes(request.get('origin'))) return next(new PublicError('FORBIDDEN'));
@@ -62,5 +64,25 @@ export function createAuthRouter(database, origins, emailService, verificationSe
   router.post('/password-recovery/request', browserOrigin, publicMutation,
     controller.requestPasswordRecovery);
   router.post('/password-recovery/reset', browserOrigin, publicMutation, controller.resetPassword);
+  const authenticated = async (request, response, next) => {
+    try {
+      if (!sessionService) throw new PublicError('SERVICE_UNAVAILABLE');
+      const token = readSessionCookie(request.get('cookie'), cookie?.name ?? 'skillswap_session');
+      if (!token) throw new PublicError('SESSION_REQUIRED');
+      request.auth = await sessionService.authenticate(token);
+      request.sessionToken = token;
+      next();
+    } catch (error) { next(error); }
+  };
+  router.get('/legal-status', browserOrigin, authenticated, controller.legalStatus);
+  router.post('/legal-acceptance', browserOrigin, authenticated,
+    (request, response, next) => request.is('application/json')
+      ? next() : next(new PublicError('UNSUPPORTED_MEDIA_TYPE')),
+    async (request, response, next) => {
+      try {
+        await sessionService.validateCsrf(request.auth, request.sessionToken, request.get('x-csrf-token'));
+        next();
+      } catch (error) { next(error); }
+    }, controller.acceptLegal);
   return router;
 }

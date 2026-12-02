@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { PublicError } from '../../errors/PublicError.js';
 
-export function createAuthRepository(database) {
+export function createAuthRepository(database, { legalHistoryAvailable = false } = {}) {
   return Object.freeze({
     async createStudent(input) {
       try {
@@ -29,6 +29,14 @@ export function createAuthRepository(database) {
           await tx.execute(
             'INSERT INTO student_profiles (user_id, career_id, cycle, onboarding_complete) VALUES (?, ?, ?, FALSE)',
             [id, careerId, input.cycle]);
+          if (legalHistoryAvailable) {
+            await tx.execute(
+              `INSERT INTO user_legal_acceptances
+                (id, user_id, document_type, document_version, accepted_at)
+               VALUES (?, ?, 'TERMS', ?, ?), (?, ?, 'PRIVACY', ?, ?)`,
+              [randomUUID(), id, input.termsVersion, input.termsAcceptedAt,
+                randomUUID(), id, input.privacyVersion, input.termsAcceptedAt]);
+          }
           return { id, email: input.email };
         });
       } catch (error) {

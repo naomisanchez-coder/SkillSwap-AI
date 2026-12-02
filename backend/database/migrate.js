@@ -14,9 +14,11 @@ const sessionsMigration = '007_sessions_booking_credits';
 const levelMigration = '008_mentor_skill_levels';
 const mentorDetailsMigration = '009_mentor_application_details';
 const creditPolicyMigration = '010_initial_credit_policy';
-export const latestMigration = '011_operations_safety';
+const operationsMigration = '011_operations_safety';
+export const latestMigration = '012_legal_acceptance_history';
 const versions = [version, otpMigration, loginMigration, recoveryMigration, profileMigration, mentorMigration,
-  sessionsMigration, levelMigration, mentorDetailsMigration, creditPolicyMigration, latestMigration];
+  sessionsMigration, levelMigration, mentorDetailsMigration, creditPolicyMigration, operationsMigration,
+  latestMigration];
 const allowedSchemas = new Set(['skillswap_ai', 'skillswap_ai_test_auth', 'skillswap_ai_demo']);
 const expectedTables = ['schema_migrations', 'careers', 'career_cycles', 'users',
   'student_profiles', 'email_verifications', 'auth_sessions', 'credit_transactions'].sort();
@@ -60,18 +62,24 @@ export async function readMigration(selected = version) {
               'mentoring_sessions', 'session_credit_holds', 'session_reviews'] :
               selected === levelMigration ? ['mentor_skill_levels', 'skill_level_catalog'] :
                 selected === mentorDetailsMigration ? ['mentor_application_details'] :
-                  selected === latestMigration ? ['account_status_events', 'admin_provision_events', 'mentor_application_observations',
-                    'mentor_offer_details', 'session_cancellations', 'session_incident_events', 'session_incidents'] : [];
+                  selected === operationsMigration ? ['account_status_events', 'admin_provision_events', 'mentor_application_observations',
+                    'mentor_offer_details', 'session_cancellations', 'session_incident_events', 'session_incidents'] :
+                    selected === latestMigration ? ['user_legal_acceptances'] : [];
   ensure(JSON.stringify(created.map(s => s.match(/^CREATE TABLE ([a-z_]+) /)?.[1]).sort()) === JSON.stringify(tables), 'MIGRATION_TABLES_INVALID');
   const alter = "ALTER TABLE email_verifications\n  DROP CHECK chk_verifications_status,\n  ADD CONSTRAINT chk_verifications_status CHECK (status IN ('SENDING', 'PENDING', 'CONSUMED', 'REVOKED', 'EXPIRED', 'EXHAUSTED')),\n  ALTER COLUMN status SET DEFAULT 'SENDING'";
   const creditAlter = "ALTER TABLE credit_transactions\n  DROP CHECK chk_credit_initial_amount,\n  ADD CONSTRAINT chk_credit_initial_amount CHECK (\n    reason <> 'INITIAL_EMAIL_VERIFICATION' OR\n    (amount IN (20, 40) AND verification_id IS NOT NULL)\n  )";
   const lengths = { [version]: expectedTables.length + 3, [otpMigration]: 5,
     [loginMigration]: 4, [recoveryMigration]: 5, [profileMigration]: 5,
     [mentorMigration]: 10, [sessionsMigration]: 9, [levelMigration]: 5,
-    [mentorDetailsMigration]: 4, [creditPolicyMigration]: 4, [latestMigration]: 10 };
+    [mentorDetailsMigration]: 4, [creditPolicyMigration]: 4, [operationsMigration]: 10,
+    [latestMigration]: 6 };
+  const legalBackfill = selected === latestMigration && statements.slice(3, 5).every((statement, index) =>
+    statement === [`INSERT INTO user_legal_acceptances (id, user_id, document_type, document_version, accepted_at)\nSELECT UUID(), id, 'TERMS', terms_version, terms_accepted_at\nFROM users\nWHERE terms_accepted_at IS NOT NULL AND terms_version IS NOT NULL`,
+      `INSERT INTO user_legal_acceptances (id, user_id, document_type, document_version, accepted_at)\nSELECT UUID(), id, 'PRIVACY', privacy_version, terms_accepted_at\nFROM users\nWHERE terms_accepted_at IS NOT NULL AND privacy_version IS NOT NULL`][index]);
   ensure(statements.length === lengths[selected], 'MIGRATION_FORMAT_INVALID');
   ensure(statements.every(s => /^(SET SESSION |CREATE TABLE |INSERT INTO schema_migrations )/.test(s) ||
-    (selected === otpMigration && s === alter) || (selected === creditPolicyMigration && s === creditAlter)),
+    (selected === otpMigration && s === alter) || (selected === creditPolicyMigration && s === creditAlter) ||
+    (selected === latestMigration && legalBackfill && statements.slice(3, 5).includes(s))),
   'MIGRATION_FORMAT_INVALID');
   const checksum = createHash('sha256').update(bytes).digest('hex');
   const immutable = {
@@ -85,7 +93,8 @@ export async function readMigration(selected = version) {
     [levelMigration]: '9f1cdc5fa257d9c2695bb4bc72a86566b26b7198ba5187f47f78a96083579cae',
     [mentorDetailsMigration]: '493aa47a3927b100c1833c3354e5ebd36edba89e9e879278061137b5d8b04f26',
     [creditPolicyMigration]: '488ddab912480f496f68a3a28eeaca79f97a0cad5f29895b3058568b6d072757',
-    [latestMigration]: 'eb5b78a5a53185168d4b2ecca5637b95490c1135f89542ef942f7a7f8a400c2b',
+    [operationsMigration]: 'eb5b78a5a53185168d4b2ecca5637b95490c1135f89542ef942f7a7f8a400c2b',
+    [latestMigration]: 'e6df3fa85995df0e2ffd474f497a4eaa3173d41ebc20b159b48ec1ecc11371ae',
   };
   ensure(checksum === immutable[selected], 'MIGRATION_IMMUTABLE_CHECKSUM');
   return { version: selected, checksum, statements };
@@ -196,7 +205,7 @@ async function inspect(connection, config, migrations) {
     requireCreditAlter: pending.some(item => item.version === creditPolicyMigration),
     allowCreditAlter: migrations.some(item => item.version === creditPolicyMigration),
     requireReferences: pending.some(item => [version, recoveryMigration, profileMigration, sessionsMigration,
-      levelMigration, mentorDetailsMigration, latestMigration].includes(item.version)),
+      levelMigration, mentorDetailsMigration, operationsMigration, latestMigration].includes(item.version)),
   });
   if (!objects.length) return 0;
   const applied = migrations.slice(0, history.length);
@@ -211,7 +220,8 @@ async function inspect(connection, config, migrations) {
     ...(history.length > 7 ? ['mentor_skill_levels', 'skill_level_catalog'] : []),
     ...(history.length > 8 ? ['mentor_application_details'] : []),
     ...(history.length > 10 ? ['account_status_events', 'admin_provision_events', 'mentor_application_observations', 'mentor_offer_details',
-      'session_cancellations', 'session_incident_events', 'session_incidents'] : [])].sort();
+      'session_cancellations', 'session_incident_events', 'session_incidents'] : []),
+    ...(history.length > 11 ? ['user_legal_acceptances'] : [])].sort();
   ensure(JSON.stringify(objects.map((o) => o.name).sort()) === JSON.stringify(tables) &&
     objects.every((o) => o.type === 'BASE TABLE' && o.engine === 'InnoDB'), 'MIGRATION_PARTIAL_OR_FOREIGN_SCHEMA');
   await checkStructure(connection, config.database, { statements: applied.flatMap(m => m.statements) });
