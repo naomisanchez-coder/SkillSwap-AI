@@ -50,7 +50,7 @@ test('real isolated 007 exposes the expected tables, keys, checks and indexes', 
     const [checks] = await database.execute(`SELECT CONSTRAINT_NAME name,ENFORCED enforced
       FROM information_schema.TABLE_CONSTRAINTS WHERE CONSTRAINT_SCHEMA=DATABASE()
       AND TABLE_NAME IN (?,?,?,?,?,?) AND CONSTRAINT_TYPE='CHECK'`, expected);
-    assert.equal(checks.length, 18);
+    assert.equal(checks.length, 19);
     assert.ok(checks.every(check => check.enforced === 'YES'));
     const [indexes] = await database.execute(`SELECT DISTINCT INDEX_NAME name FROM information_schema.STATISTICS
       WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME IN (?,?,?,?,?,?)`, expected);
@@ -75,7 +75,8 @@ test('real isolated booking is concurrent-safe and settles held credits exactly 
   const sessionRepository = createSessionRepository(database, sessionPolicy);
   const sessionService = createSessionService(sessionRepository, protection);
   const studentService = createStudentService(createStudentRepository(database));
-  const bookingService = createBookingService(createBookingRepository(database, { levelsAvailable: true }));
+  const bookingService = createBookingService(createBookingRepository(database, { levelsAvailable: true,
+    contractVersioningAvailable: true, legalPolicy: { termsVersion: '1.2.0' } }));
   const sessions = { student: protection.issue(), mentor: protection.issue() };
   const start = futureLimaMorning();
   const at = hours => new Date(start.getTime() + hours * 60 * 60 * 1000).toISOString();
@@ -99,6 +100,9 @@ test('real isolated booking is concurrent-safe and settles held credits exactly 
         [id, firstName, `Aislado ${suffix}`, `${firstName.toLowerCase()}.${suffix}@tecsup.edu.pe`, dummyPasswordHash]);
         await tx.execute('INSERT INTO student_profiles (user_id,career_id,cycle,onboarding_complete) VALUES (?,?,4,TRUE)',
           [id, ids.career]);
+        await tx.execute(`INSERT INTO user_legal_acceptances
+          (id,user_id,document_type,document_version,accepted_at) VALUES (?,?,'TERMS','1.2.0',UTC_TIMESTAMP(6))`,
+        [randomUUID(), id]);
       }
       await tx.execute(`INSERT INTO users (id,first_name,last_name,email,password_hash,role,status,email_verified_at)
         VALUES (?,?,?,?,?,'ADMIN','ACTIVE',UTC_TIMESTAMP(6))`,
@@ -156,6 +160,7 @@ test('real isolated booking is concurrent-safe and settles held credits exactly 
     assert.equal(first.status, 201);
     const firstSession = (await first.json()).session;
     assert.equal(firstSession.creditCost, 5);
+    assert.equal(firstSession.termsVersion, '1.2.0');
 
     const duplicateKey = randomUUID();
     const duplicates = await Promise.all([book(duplicateKey, at(1), 60), book(duplicateKey, at(1), 60)]);
@@ -284,6 +289,7 @@ test('real isolated booking is concurrent-safe and settles held credits exactly 
         await tx.execute('DELETE FROM mentor_applications WHERE id=?', [ids.application]);
         await tx.execute('DELETE FROM auth_sessions WHERE user_id IN (?,?)', [ids.student, ids.mentor]);
         await tx.execute('DELETE FROM student_profiles WHERE user_id IN (?,?)', [ids.student, ids.mentor]);
+        await tx.execute('DELETE FROM user_legal_acceptances WHERE user_id IN (?,?)', [ids.student, ids.mentor]);
         await tx.execute('DELETE FROM users WHERE id IN (?,?,?)', [ids.student, ids.mentor, ids.admin]);
         await tx.execute('DELETE FROM skill_catalog WHERE id=?', [ids.skill]);
         await tx.execute('DELETE FROM career_cycles WHERE career_id=?', [ids.career]);

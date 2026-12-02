@@ -35,3 +35,10 @@ test('013 exige ALTER puntual sobre las dos tablas y rechaza privilegios ambiguo
     { Grants: 'GRANT ALTER ON `skillswap_ai_test_auth`.`session_cancellations` TO `migrator`@`127.0.0.1`' }],
   'skillswap_ai_test_auth', 1, { requireSessionTermsAlter: true, allowSessionTermsAlter: true });
 });
+
+test('postcheck conserva comparación estricta descontando solo la adición declarada por 013', async () => {
+  const migration = await readMigration('013_session_legal_terms');
+  assert.match(migration.statements[2], /^ALTER TABLE mentoring_sessions\n  ADD COLUMN terms_version /);
+  assert.equal(migration.statements.filter(statement => /ADD COLUMN/.test(statement)).length, 1);
+  assert.equal(migration.statements.filter(statement => /ADD CONSTRAINT chk_session_terms_version/.test(statement)).length, 1);
+});

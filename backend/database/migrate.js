@@ -285,10 +285,13 @@ async function checkStructure(connection, database, migration) {
   const [checks] = await connection.execute(
     "SELECT CONSTRAINT_NAME AS name, ENFORCED AS enforced FROM information_schema.TABLE_CONSTRAINTS WHERE TABLE_SCHEMA = ? AND CONSTRAINT_TYPE = 'CHECK'", [database]);
   ensure(checks.every((c) => c.enforced === 'YES'), 'MIGRATION_CHECK_DISABLED');
+  const sessionTermsApplied = migration.statements.some(statement =>
+    statement.startsWith('ALTER TABLE mentoring_sessions\n  ADD COLUMN terms_version '));
   for (const statement of migration.statements.filter((s) => s.startsWith('CREATE TABLE '))) {
     const table = statement.match(/^CREATE TABLE ([a-z_]+) /)[1];
     const expected = [...statement.matchAll(/^  ([a-z_][a-z0-9_]*) (CHAR\(\d+\)|VARCHAR\(\d+\)|VARBINARY\(\d+\)|DATETIME\(6\)|TIME|TINYINT UNSIGNED|SMALLINT UNSIGNED|INT UNSIGNED|INT|BOOLEAN)/gm)];
-    const actual = columns.filter((c) => c.t === table);
+    const actual = columns.filter((c) => c.t === table &&
+      !(sessionTermsApplied && table === 'mentoring_sessions' && c.c === 'terms_version'));
     ensure(actual.length === expected.length, 'MIGRATION_COLUMNS_MISMATCH');
     expected.forEach((match, index) => {
       const type = match[2].toLowerCase().replace('boolean', 'tinyint(1)');
@@ -296,7 +299,9 @@ async function checkStructure(connection, database, migration) {
         'MIGRATION_COLUMNS_MISMATCH');
     });
     const names = ['PRIMARY', ...[...statement.matchAll(/(?:CONSTRAINT|UNIQUE KEY) ([a-z_]+)/g)].map((m) => m[1])].sort();
-    const actualNames = constraints.filter((c) => c.t === table).map((c) => c.name).sort();
+    const actualNames = constraints.filter((c) => c.t === table &&
+      !(sessionTermsApplied && table === 'mentoring_sessions' && c.name === 'chk_session_terms_version'))
+      .map((c) => c.name).sort();
     ensure(JSON.stringify(names) === JSON.stringify(actualNames), 'MIGRATION_CONSTRAINTS_MISMATCH');
   }
   // This detects basic structural drift, not arbitrary edits to CHECK expressions,

@@ -29,23 +29,24 @@ test('real isolated 011 enforces cancellation boundaries, incidents, suspension 
     skill: randomUUID(), observedSkill: randomUUID(), application: randomUUID(), observedApplication: randomUUID(),
     offer: randomUUID(), availability: randomUUID(), grant: randomUUID(), privateFile: randomUUID() };
   const sessions = [];
-  const booking = createBookingRepository(database, { levelsAvailable: true, operationsAvailable: true });
+  const booking = createBookingRepository(database, { levelsAvailable: true, operationsAvailable: true,
+    contractVersioningAvailable: true, legalPolicy: { termsVersion: '1.2.0' } });
   const admin = createAdminRepository(database, { operationsAvailable: true });
   const mentor = createMentorRepository(database, { detailsAvailable: true, operationsAvailable: true });
   const protection = createSessionProtection(randomBytes(32).toString('hex'));
   const sessionRepository = createSessionRepository(database, sessionPolicy);
   let authSession;
 
-  async function createHeldSession(secondsUntilStart) {
+  async function createHeldSession(secondsUntilStart, termsVersion = '1.2.0') {
     const sessionId = randomUUID(), holdId = randomUUID();
     const [[clock]] = await database.execute('SELECT UTC_TIMESTAMP(6) now');
     const startsAt = new Date(clock.now.getTime() + secondsUntilStart * 1000);
     const endsAt = new Date(startsAt.getTime() + 30 * 60 * 1000);
     await database.transaction(async tx => {
       await tx.execute(`INSERT INTO mentoring_sessions
-        (id,request_key,student_user_id,mentor_user_id,offer_id,starts_at,ends_at,duration_minutes,credit_cost)
-        VALUES (?,?,?,?,?,?,?,?,5)`, [sessionId, randomUUID(), ids.student, ids.mentor, ids.offer,
-        startsAt, endsAt, 30]);
+        (id,request_key,student_user_id,mentor_user_id,offer_id,starts_at,ends_at,duration_minutes,credit_cost,terms_version)
+        VALUES (?,?,?,?,?,?,?,?,5,?)`, [sessionId, randomUUID(), ids.student, ids.mentor, ids.offer,
+        startsAt, endsAt, 30, termsVersion]);
       await tx.execute(`INSERT INTO credit_transactions
         (id,user_id,amount,reason,operation_reference) VALUES (?,?,-5,'SESSION_HOLD',?)`,
       [holdId, ids.student, `session:${sessionId}:hold`]);
@@ -141,6 +142,7 @@ test('real isolated 011 enforces cancellation boundaries, incidents, suspension 
     assert.deepEqual((await booking.mentorDashboard(ids.mentor)).offers[0].details, persistedOffer.details);
     const early = await createHeldSession(12 * 3600 + 1);
     const late = await createHeldSession(12 * 3600 - 1);
+    const legacy = await createHeldSession(12 * 3600 - 1, '1.1.0');
     const mentorCancelled = await createHeldSession(20 * 3600);
     const concurrent = await createHeldSession(24 * 3600);
     const incidentRefund = await createHeldSession(30 * 3600);
@@ -153,6 +155,11 @@ test('real isolated 011 enforces cancellation boundaries, incidents, suspension 
       result: lateResult.cancellation.result, refunded: lateResult.cancellation.refundedAmount,
       settled: lateResult.cancellation.settledAmount },
     { classification: 'late', result: 'SETTLED', refunded: 0, settled: 5 });
+    const legacyResult = await booking.cancel(ids.student, legacy, operationIds());
+    assert.deepEqual({ termsVersion: legacyResult.termsVersion,
+      classification: legacyResult.cancellation.classification, result: legacyResult.cancellation.result,
+      refunded: legacyResult.cancellation.refundedAmount, settled: legacyResult.cancellation.settledAmount },
+    { termsVersion: '1.1.0', classification: 'legacy', result: 'REFUNDED', refunded: 5, settled: 0 });
     assert.equal((await booking.cancel(ids.mentor, mentorCancelled, operationIds())).cancellation.classification, 'mentor');
     const concurrentResults = await Promise.all([
       booking.cancel(ids.student, concurrent, operationIds()),
@@ -209,7 +216,7 @@ test('real isolated 011 enforces cancellation boundaries, incidents, suspension 
     [...sessions, ...sessions, ids.student, ids.mentor]);
     assert.deepEqual({ refunded: Number(accounting.refunded), settled: Number(accounting.settled),
       studentBalance: Number(accounting.student_balance), mentorEarned: Number(accounting.mentor_earned) },
-    { refunded: 5, settled: 2, studentBalance: 90, mentorEarned: 10 });
+    { refunded: 6, settled: 2, studentBalance: 90, mentorEarned: 10 });
     assert.equal((await admin.audit({ scope: 'ACCOUNT', actorId: ids.admin, limit: 20, offset: 0 })).length, 2);
     assert.equal((await admin.audit({ scope: 'INCIDENT', actorId: null, limit: 20, offset: 0 })).length, 7);
   } finally {
