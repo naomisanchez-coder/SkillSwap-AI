@@ -24,7 +24,7 @@ Es una consulta pública de solo lectura, validada por origen cuando el navegado
 
 ```json
 {
-  "terms": { "version": "1.1.0", "content": "<Markdown vigente>" },
+  "terms": { "version": "1.1.0", "effectiveAt": null, "content": "<Markdown vigente>" },
   "privacy": { "version": "1.0.0", "content": "<Markdown vigente>" }
 }
 ```
@@ -40,6 +40,7 @@ Requiere cookie de sesión activa y origen permitido cuando se envía `Origin`. 
 {
   "terms": {
     "currentVersion": "1.1.0",
+    "currentEffectiveAt": null,
     "accepted": [{ "version": "1.1.0", "acceptedAt": "<fecha-UTC>" }],
     "acceptedCurrent": true
   },
@@ -82,6 +83,13 @@ plano ni calcular la política de cancelación. Hasta esa autorización, `1.2.0`
 La propuesta técnica de transición exige aceptación 1.2.0 de estudiante y mentor antes de crear una nueva
 reserva. No bloquearía login, logout, recuperación, consulta de documentos/estado legal, aceptación explícita,
 lecturas de perfil o créditos ni las acciones necesarias para resolver sesiones e incidencias ya existentes.
-El tratamiento de reservas creadas antes de la activación requiere todavía aprobación expresa: aplicar la
-regla nueva o persistir la versión contractual de cada reserva. React puede advertir que falta aceptación,
-pero el backend debe volver a comprobarla y nunca inferirla de una navegación o casilla preseleccionada.
+La migración 013 preparada persiste `termsVersion` en cada sesión. Las reservas 1.1.0 conservan reembolso total
+antes del inicio; las reservas creadas después de activar 1.2.0 aplican la frontera de 12 horas. La respuesta de
+sesión expone `termsVersion`. Si cualquiera de los participantes no aceptó la versión activa, crear la reserva
+devuelve `428 LEGAL_ACCEPTANCE_REQUIRED`; React puede advertirlo, pero el backend vuelve a comprobarlo y nunca
+infiere consentimiento de una navegación o casilla preseleccionada.
+
+La activación es configuración explícita: `LEGAL_TERMS_VERSION=1.2.0`, privacidad `1.0.0` y
+`LEGAL_TERMS_EFFECTIVE_AT` con una fecha UTC real aprobada y ya vigente. Sin fecha, con fecha futura o sin 012/013,
+el servidor falla cerrado. Volver a 1.1.0 es reversible a nivel de configuración y no borra aceptaciones ni
+cambia la versión de reservas ya creadas.

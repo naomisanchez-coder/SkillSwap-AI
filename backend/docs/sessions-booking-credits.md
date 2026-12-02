@@ -16,10 +16,11 @@ El flujo funcional confirmado por Figma es:
 - No se permite reservar consigo mismo ni superponer sesiones activas de ninguno de los participantes.
 - La agenda semanal usa `America/Lima`; cada sesión debe comenzar y terminar el mismo día local.
 
-La cancelación está permitida únicamente mientras la sesión permanezca `UPCOMING` y la hora UTC de MySQL sea anterior a su inicio. La política se calcula exclusivamente en el backend:
+La cancelación está permitida únicamente mientras la sesión permanezca `UPCOMING` y la hora UTC de MySQL sea anterior a su inicio. Con 013, cada sesión conserva una `termsVersion` inmutable. La política se calcula exclusivamente en el backend:
 
-- estudiante con 12 horas o más —incluido el instante exacto—: `EARLY`, reembolso completo y ninguna liquidación;
-- estudiante con menos de 12 horas: `LATE`, sin reembolso y liquidación completa al mentor;
+- reserva 1.1.0 cancelada por el estudiante antes de iniciar: `LEGACY`, reembolso completo;
+- reserva 1.2.0 con 12 horas o más —incluido el instante exacto—: `EARLY`, reembolso completo;
+- reserva 1.2.0 con menos de 12 horas: `LATE`, sin reembolso y liquidación completa al mentor;
 - mentor antes del inicio: `MENTOR`, reembolso completo sin compensación, cualquiera sea la anticipación.
 
 La operación bloquea sesión y retención, elige exactamente un movimiento (`SESSION_REFUND` o `SESSION_EARNING`), cambia la retención a `REFUNDED` o `SETTLED`, persiste actor/clasificación/montos y conserva la sesión como `CANCELLED`. Reintentos y solicitudes concurrentes devuelven el mismo resultado sin duplicar créditos. No se implementan multas, reprogramación, compra de créditos ni pagos monetarios.
@@ -28,7 +29,8 @@ La operación bloquea sesión y retención, elige exactamente un movimiento (`SE
 
 - `mentor_offers`: publica o pausa una habilidad que ya tiene una solicitud `APPROVED`.
 - `mentor_availability`: bloques semanales no superpuestos, de lunes a domingo, en `America/Lima`.
-- `mentoring_sessions`: propietario estudiante/mentor, oferta aprobada, intervalo, duración, costo y estado.
+- `mentoring_sessions`: propietario estudiante/mentor, oferta aprobada, intervalo, duración, costo, estado y,
+  desde 013, versión contractual inmutable.
 - `session_credit_holds`: relación uno a uno entre sesión y retención, con liquidación o reembolso mutuamente excluyentes.
 - `mentoring_session_events`: historial mínimo e idempotente de transiciones.
 - `session_reviews`: una valoración del estudiante por sesión completada.
@@ -73,6 +75,9 @@ Todas las rutas exigen una sesión `STUDENT`; las mutaciones además exigen orig
 - `GET /api/student/credits`: conserva paginación y añade `total`, `held` y `available` al saldo contable.
 
 El cliente aporta una `requestId` UUID estable por intención de reserva. No aporta costo, estado económico, estudiante ni mentor. Las lecturas filtran siempre por el participante autenticado y no exponen certificados, notas administrativas o datos privados.
+Cuando 1.2.0 esté activa, estudiante y mentor deben haberla aceptado antes de crear la reserva; el rechazo es
+`428 LEGAL_ACCEPTANCE_REQUIRED`. Login, lectura de documentos, aceptación y resolución de sesiones previas no se
+bloquean por esa condición.
 
 ## Validación real con MySQL aislado
 

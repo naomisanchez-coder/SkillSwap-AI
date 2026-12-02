@@ -50,6 +50,11 @@ La política de cancelación se calcula en el servidor usando el instante exacto
 Este flujo no permite cancelar sesiones ya iniciadas, completadas o liquidadas. La plataforma registra actor,
 momento, clasificación, montos y referencias contables. El cliente no decide el umbral ni los importes.
 
+Estas reglas se aplican a reservas creadas cuando la versión 1.2.0 ya esté vigente y haya sido aceptada por
+ambos participantes. Las reservas creadas bajo 1.1.0 conservan la condición contractual registrada al
+reservar: una cancelación ordinaria anterior al inicio reembolsa íntegramente la retención. La versión de una
+reserva no se reemplaza posteriormente por cambios del documento vigente.
+
 ## Ciclo y confirmación de las sesiones
 
 Una reserva confirmada comienza en estado próximo (`UPCOMING`). El mentor participante puede iniciar la sesión
@@ -103,8 +108,9 @@ contraseñas, códigos, secretos, datos sensibles o información de terceros sin
 
 La activación de esta versión constituye un cambio material. Debe comunicarse antes de aplicarse y requerirá la
 aceptación expresa que corresponda, conservando la evidencia de versiones anteriores. Rechazar o no completar
-la aceptación podrá limitar las operaciones sujetas a estos términos, según una política técnica y legal que
-debe aprobarse antes de la entrada en vigor; no se presume en este borrador el cierre automático de cuentas.
+la aceptación impedirá crear reservas nuevas sujetas a esta versión, pero no bloquea el acceso necesario para
+leer los documentos, registrar una decisión expresa, recuperar la cuenta ni resolver reservas o incidencias
+anteriores. No se presume el cierre automático de cuentas ni la aceptación por continuar navegando.
 
 La identificación del responsable, la fecha de entrada en vigor, el canal de contacto y el procedimiento de
 atención permanecen **pendientes de completar con datos reales y revisión jurídica**. También debe revisarse el

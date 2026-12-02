@@ -442,9 +442,9 @@ Se conservan exactamente los nueve campos del ejemplo de registro. termsAccepted
 
 El borrador [terms-1.2.0.md](legal/terms-1.2.0.md) documenta la política propuesta de cancelación de 12 horas,
 pero **no está vigente**. La aplicación continúa exigiendo términos `1.1.0` y privacidad `1.0.0`. La
-[propuesta de transición](legal/terms-1.2.0-transition.md) explica la persistencia histórica, reaceptación y
-contratos que deberán autorizarse antes de activar la nueva versión; ninguno de esos endpoints está disponible
-todavía.
+[propuesta de transición](legal/terms-1.2.0-transition.md) explica la persistencia histórica, reaceptación,
+versionado contractual de reservas y activación controlada. Los endpoints legales ya existen con 012; 013 y la
+configuración aprobada son requisitos adicionales para activar 1.2.0 sin retroactividad.
 
 Password: 8–128 puntos de código Unicode bien formados, hasta 512 bytes, sin recorte ni normalización. Hash nativo scrypt N=131072,r=8,p=1, salt 16 bytes y clave 32 bytes, con máximo dos cálculos simultáneos por proceso. Valores extra como role/credits/emailVerified/confirmPassword se rechazan. La institución TECSUP es fija y no se recibe del cliente.
 

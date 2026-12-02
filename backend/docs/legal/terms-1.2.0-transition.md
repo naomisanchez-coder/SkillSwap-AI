@@ -54,12 +54,19 @@ determinando las versiones vigentes. Mientras 012 no exista en un esquema, ambos
 con `503` y el registro anterior sigue compatible. El registro de cuentas nuevas enviaría `termsVersion: "1.2.0"` solo
 después de la activación coordinada; hasta entonces conserva `1.1.0`.
 
-## Discrepancia vigente que exige decisión
+## Versión contractual de reservas
 
-Los términos `1.1.0` describen reembolso para la cancelación ordinaria anterior al inicio. El backend actual,
-en cambio, ya aplica la frontera de 12 horas descrita por el borrador `1.2.0`. No se modificó la contabilidad
-para ocultar esta diferencia. Debe aprobarse y activarse el texto correcto antes de utilizar ese flujo con
-usuarios, junto con una regla expresa para las reservas creadas antes de la activación.
+Los términos `1.1.0` describen reembolso para toda cancelación ordinaria anterior al inicio. La transición no
+puede imponer retroactivamente la frontera de 12 horas. La migración aditiva
+`013_session_legal_terms.sql` incorpora `mentoring_sessions.terms_version`: asigna `1.1.0` a las reservas
+existentes durante el cambio y elimina inmediatamente el valor por defecto para obligar a que cada reserva
+nueva declare la versión activa. También añade la clasificación auditada `LEGACY` para representar el
+reembolso anterior al inicio bajo 1.1.0 sin afirmar falsamente que superó la frontera de 12 horas.
+
+La versión queda inmutable en la sesión. Las cancelaciones 1.1.0 reembolsan antes del inicio; las 1.2.0 usan la
+frontera exacta de 12 horas; las cancelaciones del mentor reembolsan en ambas versiones. No se reescriben
+sesiones, movimientos ni aceptaciones históricas. La migración 013 debe validarse primero en MySQL aislado y
+requiere autorización separada antes de aplicarse en demo.
 
 ## Usuarios existentes y operaciones
 
@@ -68,23 +75,24 @@ expresa antes de permitir nuevas reservas u otras operaciones sometidas a la pol
 el acceso a los textos, a la sesión ni a información necesaria para decidir. Tampoco debe cerrarse, suspenderse
 o alterar créditos automáticamente por falta de aceptación.
 
-Propuesta técnica para aprobación: una vez activa `1.2.0`, una reserva nueva solo podrá crearse si estudiante
+Política técnica preparada para aprobación: una vez activa `1.2.0`, una reserva nueva solo podrá crearse si estudiante
 y mentor han aceptado esa versión. No se bloquearán login, logout, recuperación, consulta del texto,
 `legal-status`, registro de aceptación, consultas de perfil/créditos ni las acciones necesarias para resolver
 una reserva o incidencia preexistente. React debe mostrar la acción pendiente, pero el backend debe comprobarla
 de nuevo y no confiar en estado local.
 
-Las reservas existentes necesitan una decisión separada: aplicar `1.2.0` a reservas ya creadas sería
-retroactivo; conservar la regla aceptada al reservar exige persistir o derivar de manera auditable la versión
-aplicable a cada sesión. El esquema actual no guarda una versión legal en `mentoring_sessions`. No se implementa
-ninguno de esos comportamientos hasta que se apruebe la transición.
+Las reservas existentes conservarán `1.1.0`; podrán iniciarse, validarse, cancelarse o resolverse por incidencia
+sin una aceptación ficticia de 1.2.0. La falta de aceptación solo impide una reserva nueva sometida a la versión
+activa. El backend devuelve `428 LEGAL_ACCEPTANCE_REQUIRED` y React debe dirigir a la lectura y aceptación
+explícita, nunca ejecutar la aceptación en segundo plano.
 
 ## Secuencia de activación pendiente
 
 1. Completar responsable, contacto, fecha de vigencia y revisión jurídica del texto.
 2. Aprobar la regla de transición para reservas ya existentes y el alcance de bloqueo propuesto.
-3. Autorizar cualquier cambio de esquema adicional que la transición elegida requiera.
+3. Validar 013 en `skillswap_ai_test_auth` y autorizar por separado su aplicación en demo.
 4. Coordinar React para mostrar el texto y capturar consentimiento no preseleccionado.
 5. Comunicar el cambio a usuarios existentes.
-6. Cambiar la política del servidor a `1.2.0` únicamente en un incremento autorizado.
+6. Configurar `LEGAL_TERMS_VERSION=1.2.0` y `LEGAL_TERMS_EFFECTIVE_AT=<fecha-UTC-aprobada>` únicamente cuando
+   el documento, la fecha y el esquema estén aprobados; la privacidad permanece en `1.0.0`.
 7. Probar reaceptación y bloqueo en MySQL aislado antes de trasladarlos a demo.

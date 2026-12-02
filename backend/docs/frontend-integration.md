@@ -125,7 +125,7 @@ ADMIN:
 ## Contratos que deben contrastarse con React
 
 1. Usar los nombres JSON documentados; no adaptar silenciosamente `career`, `cycle`, `skillId`, `mentorId`, `sessionId`, `verificationId`, `remember` ni los campos de consentimiento.
-   React debe obtener el texto vigente desde `GET /api/auth/legal-documents`. En `POST /api/auth/register`, debe enviar `termsVersion: "1.1.0"`, `privacyVersion: "1.0.0"` y `termsAccepted: true` solo después de una aceptación explícita; el backend rechaza versiones distintas. `1.2.0` es un borrador inactivo. Para usuarios autenticados debe consultar `legal-status` y nunca registrar `legal-acceptance` sin una acción explícita y casillas no preseleccionadas.
+   React debe obtener el texto vigente desde `GET /api/auth/legal-documents` y usar las versiones devueltas. En `POST /api/auth/register`, debe enviar `termsVersion`, `privacyVersion` y `termsAccepted: true` solo después de una aceptación explícita; el backend rechaza versiones distintas. `1.2.0` sigue inactiva hasta aprobación. Para usuarios autenticados debe consultar `legal-status` y nunca registrar `legal-acceptance` sin una acción explícita y casillas no preseleccionadas. Al recibir `428 LEGAL_ACCEPTANCE_REQUIRED` al reservar, debe mostrar el documento y solicitar aceptación, no reenviar automáticamente.
 2. Tratar identificadores como cadenas opacas y fechas como ISO-8601 UTC; la presentación local corresponde a la UI.
 3. No calcular en el navegador costos, estados, saldo, retenciones, reembolsos ni permisos. El backend es la fuente de verdad.
 4. Presentar los códigos de error de `{error:{code,message,fields}}`; `fields` solo aparece en validaciones.
@@ -133,7 +133,8 @@ ADMIN:
 6. Mostrar las recomendaciones como parciales cuando `status` o la cobertura de evidencia lo indiquen.
 7. El chatbot orienta, pero no confirma reservas, créditos o cambios de perfil.
 8. Una cancelación devuelve `cancellation.actor`, `classification`, `result`, `heldAmount`, `refundedAmount`,
-   `settledAmount`, `movements` y `cancelledAt`. React no calcula el umbral de 12 horas.
+   `settledAmount`, `movements` y `cancelledAt`; la sesión incluye `termsVersion`. React no calcula el umbral de
+   12 horas ni cambia la versión contractual. `legacy` identifica una reserva 1.1.0 reembolsada antes del inicio.
 9. Una sesión con incidencia activa conserva su estado histórico y expone `operationalStatus: "IN_REVIEW"`;
    las acciones incompatibles deben ocultarse hasta la resolución.
 10. `/api/auth/me` entrega `user.role: "admin"` o `"student"`; React redirige por ese valor y nunca por correo.
