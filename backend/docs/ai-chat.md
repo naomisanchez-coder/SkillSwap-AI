@@ -86,6 +86,11 @@ El límite local es por estudiante y proceso, con ventana fija y memoria acotada
 
 `store:false` evita solicitar almacenamiento del objeto de respuesta en OpenAI, pero no debe interpretarse por sí solo como ausencia absoluta de retención del proveedor. Gemini no admite ese campo en `GenerateContentRequest`. En el nivel gratuito de Gemini, Google indica que el contenido puede utilizarse para mejorar sus productos. Por ello el contexto enviado se limita a la pregunta, historial breve y datos públicos mínimos; no se envían correos, contraseñas, certificados, créditos, reservas ni otros datos privados. Antes de habilitar el servicio públicamente deben revisarse las condiciones vigentes del proveedor, privacidad, ubicación/tratamiento de datos y el aviso al estudiante.
 
+La configuración local y los mocks no acreditan que una clave siga vigente, que el modelo conserve acceso,
+que exista cuota gratuita ni que la facturación permanezca desactivada. Esas condiciones deben revisarse en
+Google AI Studio inmediatamente antes de una prueba autorizada. Este cierre no realizó solicitudes a la API
+real ni modificó claves privadas.
+
 Los diagnósticos internos de Gemini registran únicamente proveedor, modelo, operación, resultado, categoría, estado HTTP y duración. Las categorías diferencian solicitud inválida (`400`), autorización (`401/403`), cuota (`429`), proveedor (`5xx`), timeout, transporte y respuesta inválida. No registran clave, URL autenticada, cookie, token CSRF, prompt ni cuerpo remoto. El contrato HTTP público permanece estable y sanitizado.
 
 ## Integración React

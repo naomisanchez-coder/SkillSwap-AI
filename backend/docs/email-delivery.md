@@ -24,6 +24,12 @@ La aceptación del servidor SMTP no acredita recepción en el buzón. En las pru
 
 La revisión local del 30 de noviembre de 2026 confirmó, sin conexión externa, que el archivo privado conserva `SMTP_ENABLED=false`, Brevo en el puerto 587 y un `SMTP_FROM` institucional con formato válido. El remitente se controla enteramente por variables privadas y no requiere cambiar la lógica OTP. El repositorio no contiene evidencia DNS verificable de SPF, DKIM o DMARC; esa validación debe hacerse posteriormente en el panel de Brevo y en los registros DNS del dominio, no se deduce de una entrega exitosa.
 
+Antes de la integración pública, comprobar manualmente en Brevo que el remitente continúe habilitado, que el
+dominio figure autenticado y que los valores DNS publicados para SPF/DKIM sean los mostrados por el proveedor;
+comprobar además alineación y política DMARC con una herramienta DNS autorizada. Ninguna de estas condiciones
+se infiere desde `SMTP_ENABLED`, una aceptación SMTP o los mocks. Mantener `SMTP_ENABLED=false` en reposo y
+habilitarlo solo para pruebas expresamente autorizadas.
+
 Una dirección personal legítima solo puede usarse como `From` si Brevo la acepta y verifica. Usar una dirección `gmail.com` con el relay de Brevo puede producir desalineación SPF/DKIM/DMARC, advertencias de suplantación o entrega a spam porque la persona no controla el DNS de `gmail.com`; verificar una dirección no equivale a autenticar su dominio. Para uso público se recomienda un dominio controlado, con SPF que autorice al proveedor, DKIM activo y DMARC alineado. El dominio `@tecsup.edu.pe` continúa siendo requisito de las cuentas estudiantiles, independientemente del dominio del remitente transaccional.
 
 Ver [diseño, permisos, estados, migrador y riesgos de 002](otp-migration-002.md). La validación aislada real de 002, la concurrencia entre conexiones y procesos y los fallos controlados de actualización/COMMIT están documentados en la propuesta. No se afirma cobertura de todas las pérdidas de red. El endpoint de verificación activa la cuenta y concede 40 créditos a cuentas nuevas de manera atómica; 010 conserva las concesiones históricas de 20.

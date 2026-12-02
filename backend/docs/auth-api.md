@@ -67,6 +67,19 @@ Regenerar el identificador al autenticar. Revocar la sesión en servidor al cerr
 
 React envía `credentials: 'include'` en operaciones de sesión. Express deberá habilitar credenciales CORS únicamente para orígenes permitidos. Usar un host consistente en desarrollo; `localhost` y `127.0.0.1` no son intercambiables para cookies. Evaluar cookies y HTTPS en el despliegue final sin relajar controles de producción.
 
+### Estado y aceptación legal versionada (preparados, no activos en demo)
+
+Los términos vigentes continúan en `1.1.0` y privacidad en `1.0.0`; `1.2.0` es un borrador no vigente. La
+migración aditiva `012_legal_acceptance_history` está preparada para conservar una aceptación por usuario,
+tipo y versión, además de cargar únicamente el consentimiento histórico ya registrado. No se ha aplicado a
+demo ni principal y no activa reaceptación.
+
+Después de aplicar 012, `GET /api/auth/legal-status` requiere sesión y devuelve versiones vigentes, historial
+y `requiresAcceptance`. `POST /api/auth/legal-acceptance` requiere sesión, origen permitido, JSON y
+`X-CSRF-Token`; acepta únicamente `termsAccepted:true`, `privacyAccepted:true` y las versiones vigentes
+controladas por servidor. Sin 012 ambos contratos fallan cerrados con `503`, mientras registro conserva
+`1.1.0`/`1.0.0`. Contrato completo: [legal-consent-api.md](legal-consent-api.md).
+
 Login devuelve un token CSRF HMAC ligado a la sesión y codificado en 64 caracteres hexadecimales. React lo conserva en memoria; las mutaciones autenticadas lo envían en `X-CSRF-Token`. `GET /api/auth/me` lo recupera sin rotación ni sesión nueva.
 
 Para login público: exigir JSON y el encabezado `X-CSRF-Protection: 1` que ya envía React, validar estrictamente origen y rechazar solicitudes simples. Ese encabezado constante no es un secreto. Para operaciones públicas de registro y verificación también aplicar política explícita de origen y límites; CORS por sí solo no es autorización. `SameSite` no sustituye las defensas CSRF.

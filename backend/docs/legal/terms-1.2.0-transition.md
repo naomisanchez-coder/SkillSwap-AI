@@ -24,27 +24,31 @@ su propia versión.
 La tabla `users` conserva solo la última versión aceptada y su fecha. Sobrescribir esos campos perdería la
 evidencia histórica, por lo que no es suficiente para una reaceptación segura.
 
-Antes de activar `1.2.0` se propone, sujeto a autorización, una migración incremental posterior a `011` que
-registre aceptaciones inmutables por usuario, tipo de documento y versión. Como mínimo debería incluir:
+Se preparó `012_legal_acceptance_history.sql`, todavía no aplicada, para registrar aceptaciones inmutables por
+usuario, tipo de documento y versión. Incluye:
 
 - identificador y usuario con clave foránea;
 - tipo de documento (`TERMS` o `PRIVACY`) y versión;
 - fecha UTC de aceptación;
 - unicidad por usuario, tipo y versión;
-- carga histórica controlada desde los campos existentes, sin inventar aceptaciones.
+- carga histórica controlada desde los campos existentes, sin inventar aceptaciones;
+- escritura transaccional del historial para registros nuevos únicamente cuando el servidor detecta 012.
 
-No se crea esa migración en esta preparación y no se modifican los campos actuales.
+La migración es aditiva: no modifica 001–011 ni activa `1.2.0`. Debe validarse primero mediante el migrador
+oficial en `skillswap_ai_test_auth`, con autorización explícita de DDL. Permanece pendiente en demo y principal.
 
-## Contrato API propuesto, no activo
+## Contrato API preparado, condicionado a 012
 
-Una activación futura necesita contratos coordinados con React, por ejemplo:
+El backend expone, después de aplicar 012:
 
-- `GET /api/auth/legal-status`: versiones vigentes y aceptadas, y si existe una acción pendiente;
-- `POST /api/auth/legal-acceptance`: aceptación expresa, autenticada y protegida con CSRF, de las versiones
-  que el servidor declare vigentes.
+- `GET /api/auth/legal-status`: requiere sesión y devuelve versiones vigentes, historial aceptado y
+  `requiresAcceptance`;
+- `POST /api/auth/legal-acceptance`: requiere sesión, origen permitido, JSON y `X-CSRF-Token`; exige
+  `termsAccepted:true`, `privacyAccepted:true` y las versiones exactas que el servidor declare vigentes.
 
-El cliente no debe elegir versiones arbitrarias ni asumir la aceptación. El backend deberá continuar
-determinando las versiones vigentes. El registro de cuentas nuevas enviaría `termsVersion: "1.2.0"` solo
+El cliente no puede elegir versiones arbitrarias ni asumir la aceptación. El backend continúa
+determinando las versiones vigentes. Mientras 012 no exista en un esquema, ambos contratos fallan cerrados
+con `503` y el registro anterior sigue compatible. El registro de cuentas nuevas enviaría `termsVersion: "1.2.0"` solo
 después de la activación coordinada; hasta entonces conserva `1.1.0`.
 
 ## Usuarios existentes y operaciones
@@ -62,8 +66,8 @@ documento no presume aplicación retroactiva.
 
 1. Completar responsable, contacto, fecha de vigencia y revisión jurídica del texto.
 2. Aprobar la regla de transición para operaciones ya existentes.
-3. Autorizar y validar la persistencia histórica en MySQL aislado.
-4. Implementar contratos de estado y aceptación con pruebas de sesión y CSRF.
+3. Autorizar y validar 012 en MySQL aislado; después autorizarla por separado en demo.
+4. Habilitar los contratos ya preparados al quedar disponible la tabla.
 5. Coordinar React para mostrar el texto y capturar consentimiento no preseleccionado.
 6. Comunicar el cambio a usuarios existentes.
 7. Cambiar la política del servidor a `1.2.0` únicamente en un incremento autorizado.
