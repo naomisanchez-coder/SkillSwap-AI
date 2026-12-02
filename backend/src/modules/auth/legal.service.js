@@ -9,12 +9,12 @@ function utcTimestamp(value) {
   throw new PublicError('SERVICE_UNAVAILABLE');
 }
 
-function documentStatus(rows, type, current) {
+function documentStatus(rows, type, current, effectiveAt = null) {
   const accepted = rows.filter(row => row.document_type === type).map(row => ({
     version: row.document_version,
     acceptedAt: utcTimestamp(row.accepted_at),
   }));
-  return { currentVersion: current, accepted,
+  return { currentVersion: current, currentEffectiveAt: effectiveAt, accepted,
     acceptedCurrent: accepted.some(item => item.version === current) };
 }
 
@@ -44,7 +44,7 @@ export function createLegalService(repository, { policy = registrationPolicy, no
         if (result.user.privacy_version && !rows.some(row => row.document_type === 'PRIVACY')) rows.push({ document_type: 'PRIVACY',
           document_version: result.user.privacy_version, accepted_at: result.user.terms_accepted_at });
       }
-      const terms = documentStatus(rows, 'TERMS', policy.termsVersion);
+      const terms = documentStatus(rows, 'TERMS', policy.termsVersion, policy.termsEffectiveAt ?? null);
       const privacy = documentStatus(rows, 'PRIVACY', policy.privacyVersion);
       return { terms, privacy, requiresAcceptance: !terms.acceptedCurrent || !privacy.acceptedCurrent };
     },

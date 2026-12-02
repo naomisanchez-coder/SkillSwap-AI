@@ -13,10 +13,24 @@ test('estado legal distingue versiones vigentes sin activar 1.2.0', async () => 
   ] }; } };
   const result = await createLegalService(repository, { policy }).status('user');
   assert.equal(result.terms.currentVersion, '1.1.0');
+  assert.equal(result.terms.currentEffectiveAt, null);
   assert.equal(result.privacy.currentVersion, '1.0.0');
   assert.equal(result.requiresAcceptance, false);
   assert.equal(result.terms.accepted[0].acceptedAt, '2026-01-01T00:00:00.000000Z');
   assert.doesNotMatch(JSON.stringify(result), /1\.2\.0/);
+});
+
+test('usuario histórico queda pendiente al activar 1.2.0 sin inventar aceptación', async () => {
+  const repository = { async status() { return { user: {}, acceptances: [
+    { document_type: 'TERMS', document_version: '1.1.0', accepted_at: '2026-01-01 00:00:00.000000' },
+    { document_type: 'PRIVACY', document_version: '1.0.0', accepted_at: '2026-01-01 00:00:00.000000' },
+  ] }; } };
+  const result = await createLegalService(repository, { policy: { termsVersion: '1.2.0',
+    privacyVersion: '1.0.0', termsEffectiveAt: '2026-12-02T12:00:00.000Z' } }).status('user');
+  assert.equal(result.requiresAcceptance, true);
+  assert.equal(result.terms.acceptedCurrent, false);
+  assert.equal(result.privacy.acceptedCurrent, true);
+  assert.equal(result.terms.currentEffectiveAt, '2026-12-02T12:00:00.000Z');
 });
 
 test('aceptación exige consentimiento explícito y versiones controladas por servidor', async () => {

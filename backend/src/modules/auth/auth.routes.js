@@ -9,10 +9,10 @@ import { createRegistrationLimiter } from './registration.limiter.js';
 import { readSessionCookie } from './session-security.js';
 
 export function createAuthRouter(database, origins, emailService, verificationService, loginService, sessionService,
-  cookie, recoveryService, { legalHistoryAvailable = false, legalService, legalDocuments } = {}) {
+  cookie, recoveryService, { legalHistoryAvailable = false, legalService, legalDocuments, legalPolicy } = {}) {
   const router = Router();
   const controller = createAuthController(createAuthService(createAuthRepository(database,
-    { legalHistoryAvailable })), emailService,
+    { legalHistoryAvailable }), legalPolicy ? { policy: legalPolicy } : undefined), emailService,
     verificationService, loginService, sessionService, cookie, recoveryService, legalService, legalDocuments);
   const browserOrigin = (request, response, next) => {
     response.set('Cache-Control', 'no-store');

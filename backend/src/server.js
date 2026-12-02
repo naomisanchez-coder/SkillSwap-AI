@@ -42,6 +42,7 @@ import { createAdminService } from './modules/admin/admin.service.js';
 import { createLegalRepository } from './modules/auth/legal.repository.js';
 import { createLegalService } from './modules/auth/legal.service.js';
 import { createLegalDocuments } from './modules/auth/legal-documents.js';
+import { readLegalPolicy } from './config/legal.js';
 
 let database;
 let emailService;
@@ -56,7 +57,7 @@ let bookingService;
 let aiService;
 let adminService;
 let legalService;
-const legalDocuments = createLegalDocuments();
+let legalDocuments;
 let server;
 let closing = false;
 async function shutdown(code = 0) {
@@ -82,6 +83,8 @@ async function shutdown(code = 0) {
 
 try {
   const config = loadEnv();
+  const legalPolicy = readLegalPolicy(process.env);
+  legalDocuments = createLegalDocuments({ policy: legalPolicy });
   database = createDatabase(config.db);
   const smtp = readEmailConfig(process.env);
   const otpConfigured = Boolean(process.env.OTP_HMAC_KEY_HEX || process.env.OTP_RATE_HMAC_KEY_HEX);
@@ -136,7 +139,7 @@ try {
   const [legalMigration] = await database.execute(
     "SELECT 1 present FROM schema_migrations WHERE version='012_legal_acceptance_history' LIMIT 1", []);
   const legalHistoryAvailable = legalMigration.length === 1;
-  if (legalHistoryAvailable) legalService = createLegalService(createLegalRepository(database));
+  if (legalHistoryAvailable) legalService = createLegalService(createLegalRepository(database), { policy: legalPolicy });
   if (privateStorage) mentorService = createMentorService(createMentorRepository(database, {
     detailsAvailable: detailsMigration.length === 1, operationsAvailable }),
     privateStorage, {
@@ -148,8 +151,15 @@ try {
     { levelsAvailable: levelMigration.length === 1 }));
   const [bookingMigration] = await database.execute(
     "SELECT 1 present FROM schema_migrations WHERE version='007_sessions_booking_credits' LIMIT 1", []);
+  const [contractMigration] = await database.execute(
+    "SELECT 1 present FROM schema_migrations WHERE version='013_session_legal_terms' LIMIT 1", []);
+  const contractVersioningAvailable = contractMigration.length === 1;
+  if (legalPolicy.termsVersion === '1.2.0' && (!legalHistoryAvailable || !contractVersioningAvailable)) {
+    throw new Error('Legal activation requires migrations 012 and 013');
+  }
   if (bookingMigration.length === 1) bookingService = createBookingService(createBookingRepository(database,
-    { levelsAvailable: levelMigration.length === 1, operationsAvailable }));
+    { levelsAvailable: levelMigration.length === 1, operationsAvailable, contractVersioningAvailable,
+      legalPolicy }));
   if (privateStorage && levelMigration.length === 1) adminService = createAdminService(
     createAdminRepository(database, { operationsAvailable }), createPrivateFileReader(privateStorage));
   const aiDiagnostics = createAiDiagnostics(process.env);
@@ -160,7 +170,7 @@ try {
   server = createServer(createApp({ database, origins: config.origins, emailService, verificationService,
     loginService, sessionService, cookie, recoveryService, studentService, mentorService, exploreService,
     bookingService, aiService, adminService, legalHistoryAvailable, legalService, legalDocuments,
-    trustProxyHops }));
+    legalPolicy, trustProxyHops }));
   server.on('error', () => {
     console.error('HTTP server failed');
     void shutdown(1);

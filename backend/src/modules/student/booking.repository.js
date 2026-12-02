@@ -1,5 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { PublicError } from '../../errors/PublicError.js';
+import { cancellationOutcome, supportedBookingTerms } from './booking-terms.js';
+import { registrationPolicy } from '../auth/registration.policy.js';
 
 function iso(value) {
   if (value instanceof Date) return value.toISOString();
@@ -13,6 +15,7 @@ function publicSession(row) {
   skill: { id: row.skill_id, code: row.skill_code, name: row.skill_name }, status: row.status,
   startsAt: iso(row.starts_at), endsAt: iso(row.ends_at), durationMinutes: Number(row.duration_minutes),
   creditCost: Number(row.credit_cost), createdAt: row.created_at ? iso(row.created_at) : null,
+  termsVersion: row.terms_version ?? '1.1.0',
   startedAt: row.started_at ? iso(row.started_at) : null, performedAt: row.performed_at ? iso(row.performed_at) : null,
   validatedAt: row.validated_at ? iso(row.validated_at) : null, cancelledAt: row.cancelled_at ? iso(row.cancelled_at) : null, meetingUrl: row.meeting_url ?? null,
   cancellation: row.cancellation_classification ? { actorId: row.cancellation_actor_id,
@@ -102,7 +105,12 @@ function mentorSkill(row) {
       rank: Number(row.level_rank) } : null };
 }
 
-export function createBookingRepository(database, { levelsAvailable = false, operationsAvailable = false } = {}) {
+export function createBookingRepository(database, { levelsAvailable = false, operationsAvailable = false,
+  contractVersioningAvailable = false, legalPolicy = registrationPolicy } = {}) {
+  if (!supportedBookingTerms.includes(legalPolicy.termsVersion) ||
+      (legalPolicy.termsVersion !== '1.1.0' && !contractVersioningAvailable)) {
+    throw new Error('Booking legal policy is not supported by the available schema');
+  }
   const select = sessionSelect(operationsAvailable);
   return Object.freeze({
     async mentorDashboard(userId) {
@@ -256,6 +264,14 @@ export function createBookingRepository(database, { levelsAvailable = false, ope
           WHERE mo.id=? AND mo.mentor_user_id=? AND mo.status='ACTIVE' AND ma.status='APPROVED' FOR UPDATE`,
         [value.offerId, mentorId]);
         if (freshOffer.length !== 1) throw new PublicError('CONFLICT');
+        if (contractVersioningAvailable) {
+          const [acceptances] = await tx.execute(`SELECT user_id FROM user_legal_acceptances
+            WHERE user_id IN (?,?) AND document_type='TERMS' AND document_version=?
+            ORDER BY user_id FOR UPDATE`, [studentId, mentorId, legalPolicy.termsVersion]);
+          if (new Set(acceptances.map(row => row.user_id)).size !== 2) {
+            throw new PublicError('LEGAL_ACCEPTANCE_REQUIRED');
+          }
+        }
         const [[clock]] = await tx.execute('SELECT UTC_TIMESTAMP(6) now');
         if (value.startsAt <= new Date(clock.now)) throw new PublicError('CONFLICT');
         const [availability] = await tx.execute(`SELECT id FROM mentor_availability WHERE mentor_user_id=?
@@ -271,7 +287,11 @@ export function createBookingRepository(database, { levelsAvailable = false, ope
         const [[wallet]] = await tx.execute('SELECT COALESCE(SUM(amount),0) balance FROM credit_transactions WHERE user_id=?',
           [studentId]);
         if (Number(wallet.balance) < value.creditCost) throw new PublicError('CONFLICT');
-        await tx.execute(`INSERT INTO mentoring_sessions
+        if (contractVersioningAvailable) await tx.execute(`INSERT INTO mentoring_sessions
+          (id,request_key,student_user_id,mentor_user_id,offer_id,starts_at,ends_at,duration_minutes,credit_cost,terms_version)
+          VALUES (?,?,?,?,?,?,?,?,?,?)`, [value.sessionId, value.requestId, studentId, mentorId, value.offerId,
+          value.startsAt, value.endsAt, value.durationMinutes, value.creditCost, legalPolicy.termsVersion]);
+        else await tx.execute(`INSERT INTO mentoring_sessions
           (id,request_key,student_user_id,mentor_user_id,offer_id,starts_at,ends_at,duration_minutes,credit_cost)
           VALUES (?,?,?,?,?,?,?,?,?)`, [value.sessionId, value.requestId, studentId, mentorId, value.offerId,
           value.startsAt, value.endsAt, value.durationMinutes, value.creditCost]);
@@ -366,8 +386,10 @@ export function createBookingRepository(database, { levelsAvailable = false, ope
           WHERE session_id=? FOR UPDATE`, [sessionId]);
         if (holds.length !== 1 || holds[0].status !== 'HELD') throw new PublicError('CONFLICT');
         const mentorCancellation = row.mentor_user_id === userId;
-        const refund = mentorCancellation || Boolean(clock.early) || !operationsAvailable;
-        const classification = mentorCancellation ? 'MENTOR' : refund ? 'EARLY' : 'LATE';
+        const outcome = cancellationOutcome({ termsVersion: row.terms_version ?? '1.1.0',
+          mentorCancellation, early: Boolean(clock.early) });
+        const refund = !operationsAvailable || outcome.refund;
+        const classification = operationsAvailable ? outcome.classification : mentorCancellation ? 'MENTOR' : 'LEGACY';
         if (refund) {
           await tx.execute(`INSERT INTO credit_transactions
             (id,user_id,amount,reason,operation_reference) VALUES (?,?,?,'SESSION_REFUND',?)`,

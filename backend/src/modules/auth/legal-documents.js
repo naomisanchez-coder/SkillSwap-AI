@@ -23,7 +23,8 @@ export function createLegalDocuments({ policy = registrationPolicy, read = readF
           read(terms, 'utf8'), read(privacy, 'utf8'),
         ]);
         return {
-          terms: { version: policy.termsVersion, content: termsContent },
+          terms: { version: policy.termsVersion, effectiveAt: policy.termsEffectiveAt ?? null,
+            content: termsContent },
           privacy: { version: policy.privacyVersion, content: privacyContent },
         };
       } catch (error) {

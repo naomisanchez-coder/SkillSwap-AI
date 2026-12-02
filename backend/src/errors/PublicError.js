@@ -9,6 +9,7 @@ const definitions = Object.freeze({
   SESSION_REQUIRED: [401, 'Inicia sesión para continuar.'],
   EMAIL_NOT_VERIFIED: [403, 'Verifica tu correo antes de iniciar sesión.'],
   ACCOUNT_SUSPENDED: [403, 'La cuenta no está habilitada.'],
+  LEGAL_ACCEPTANCE_REQUIRED: [428, 'Acepta las condiciones vigentes para continuar.'],
   CSRF_INVALID: [403, 'La protección de la solicitud no es válida.'],
   UNAUTHORIZED: [401, 'Inicia sesión para continuar.'],
   UNSUPPORTED_MEDIA_TYPE: [415, 'Envía el cuerpo como application/json.'],
