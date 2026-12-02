@@ -31,6 +31,7 @@ test('admin service validates exact decisions, levels, pagination and private do
   await service.sessions({ status: 'completed', userId: admin });
   await service.session(application);
   await service.credits({ reason: 'session_earning', userId: admin });
+  await service.credits({ reason: 'historical_initial_credit_complement', userId: admin });
   await service.audit({ scope: 'mentor_application', actorId: admin });
   await service.document(application, 'certificate');
   await service.decide(admin, application, { decision: 'approved', reason: ' Evidencia válida. ' });
@@ -46,10 +47,12 @@ test('admin service validates exact decisions, levels, pagination and private do
   assert.deepEqual(calls[8][0], 'sessions');
   assert.deepEqual(calls[9], ['session', application]);
   assert.deepEqual(calls[10][0], 'credits');
-  assert.deepEqual(calls[11][0], 'audit');
-  assert.deepEqual(calls[12], ['document', application, 'CERTIFICATE']);
-  assert.deepEqual(calls[13].slice(0, 5), ['decide', admin, application, 'APPROVED', 'Evidencia válida.']);
-  assert.deepEqual(calls[14], ['level', admin, offer, 'demo-advanced']);
+  assert.deepEqual(calls[11], ['credits', { limit: 20, offset: 0, userId: admin,
+    reason: 'HISTORICAL_INITIAL_CREDIT_COMPLEMENT' }]);
+  assert.deepEqual(calls[12][0], 'audit');
+  assert.deepEqual(calls[13], ['document', application, 'CERTIFICATE']);
+  assert.deepEqual(calls[14].slice(0, 5), ['decide', admin, application, 'APPROVED', 'Evidencia válida.']);
+  assert.deepEqual(calls[15], ['level', admin, offer, 'demo-advanced']);
   for (const work of [() => service.pending({ unknown: '1' }),
     () => service.document(application, 'notes'),
     () => service.decide(admin, application, { decision: 'PENDING', reason: 'No' }),

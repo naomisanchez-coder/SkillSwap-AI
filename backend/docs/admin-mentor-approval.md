@@ -50,6 +50,10 @@ Solo ADMIN puede suspender o reactivar una cuenta `STUDENT`; no puede actuar sob
 - `GET /api/admin/sessions/:sessionId`
 - `GET /api/admin/credit-transactions?userId=...&reason=SESSION_EARNING&limit=20&offset=0`
 
+Los motivos consultables incluyen `INITIAL_EMAIL_VERIFICATION`,
+`HISTORICAL_INITIAL_CREDIT_COMPLEMENT`, `SESSION_HOLD`, `SESSION_EARNING` y `SESSION_REFUND`. El dashboard
+presenta los complementos históricos separados de las concesiones iniciales.
+
 Estas rutas son de solo lectura. ADMIN no inicia, realiza, valida ni cancela sesiones. `credit_transactions` sigue siendo la fuente contable única.
 
 ## Incidencias y resolución

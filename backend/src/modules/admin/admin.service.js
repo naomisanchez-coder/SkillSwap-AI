@@ -134,7 +134,10 @@ export function createAdminService(repository, readPrivateFile) {
       return repository.resolveIncident(adminId, identifier(incidentId, 'incidentId'), resolution,
         reason(body.reason), { transactionId: randomUUID(), eventId: randomUUID() });
     },
-    credits(query) { return repository.credits(listQuery(query, { userId: 'uuid', reason: ['INITIAL_EMAIL_VERIFICATION', 'SESSION_HOLD', 'SESSION_EARNING', 'SESSION_REFUND'] })); },
+    credits(query) { return repository.credits(listQuery(query, { userId: 'uuid', reason: [
+      'INITIAL_EMAIL_VERIFICATION', 'HISTORICAL_INITIAL_CREDIT_COMPLEMENT',
+      'SESSION_HOLD', 'SESSION_EARNING', 'SESSION_REFUND',
+    ] })); },
     audit(query) { return repository.audit(listQuery(query, {
       scope: ['MENTOR_APPLICATION', 'SESSION', 'INCIDENT', 'ACCOUNT'], actorId: 'uuid',
     })); },
